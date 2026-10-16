@@ -30,5 +30,8 @@ Windows x64 installer and Linux AppImage, deb and pacman packages, built from th
 ## Delivery
 
 - Windows installer: `C:\REPOS\openscreen\release\1.10.40\Openscreen-Windows-x64-1.10.40-Installer.exe`, 346,686,901 bytes, SHA256 `4DB0AA275198E383033CB8B6EF390C82A982E0341DFCF46EAF76541DE48623D2`. Packaged executable version 1.10.40. Authenticode: NotSigned. Built to `D:\REPOS\openscreen-release\1.10.40`.
-- Linux: not built yet. The Z13 was offline at release time (Tailscale offline, SSH refused on the LAN). Build it from this commit with `git archive` once the Z13 is reachable.
+- Linux, built on the Z13 from a `git archive` of the release commit (a8da0a7):
+  - `Openscreen-Linux-1.10.40.pacman`, 239,713,836 bytes, SHA256 `6AC69F002B5EA61956170F158B37B64C1F1EE208BD2754C73694072C7CBE9F87`; `pacman -Up` resolves all dependencies;
+  - `.deb`, 269,103,896 bytes, SHA256 `A5F99D26BBC28D4E7514F669A33B9FC410FA25D7D3741683CBB509EBC227297E`;
+  - `.AppImage`, 336,406,326 bytes, SHA256 `870F506E101D99BC6DDB1876F38E17195C8AC78F46878833A2F7EEA6863CACE3`.
 - Component manifest: studioMcp 1.0.0, captureEngine / blurry / cameraControls 1.10.40.
