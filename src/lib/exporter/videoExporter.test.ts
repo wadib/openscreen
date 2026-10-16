@@ -131,6 +131,20 @@ describe("getSourceCopyFastPathBlockers", () => {
 			}),
 		).toContain("output-size 1920x1080 differs from source 1920x1032");
 	});
+
+	it("blocks copy-only export while attached audio is audible", () => {
+		const source = { width: 1920, height: 1080 };
+		const layer = { url: "file:///music.mp3", offsetMs: 0, gain: 1 };
+		expect(
+			getSourceCopyFastPathBlockers(createConfig({ attachedAudio: [layer] }), source),
+		).toContain("attached audio is enabled");
+		expect(
+			getSourceCopyFastPathBlockers(
+				createConfig({ attachedAudio: [{ ...layer, muted: true }] }),
+				source,
+			),
+		).not.toContain("attached audio is enabled");
+	});
 });
 
 describe("h264CodecCandidates", () => {

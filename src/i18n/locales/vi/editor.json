@@ -9,6 +9,7 @@
 	"loadingEditor": "Đang tải trình chỉnh sửa...",
 	"errors": {
 		"noVideoLoaded": "Chưa tải video nào",
+		"attachAudioFailed": "Không thể đính kèm tệp âm thanh",
 		"videoNotReady": "Video chưa sẵn sàng",
 		"unableToDetermineSourcePath": "Không thể xác định đường dẫn video gốc",
 		"failedToSaveGif": "Không thể lưu GIF",

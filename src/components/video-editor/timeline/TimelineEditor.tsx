@@ -12,6 +12,7 @@ import {
 	LocateFixed,
 	MessageSquare,
 	Mic,
+	Music,
 	Plus,
 	ScanEye,
 	Scissors,
@@ -41,6 +42,11 @@ import { formatShortcut } from "@/utils/platformUtils";
 import { BLUR_REGIONS_ENABLED } from "../featureFlags";
 import type { AnnotationRegion, SpeedRegion, TrimRegion, ZoomRegion } from "../types";
 import { getZoomScale } from "../types";
+import {
+	type AttachedAudioPatch,
+	AttachedAudioRow,
+	type AttachedAudioTimelineTrack,
+} from "./AttachedAudioRow";
 import BackgroundWaveform from "./BackgroundWaveform";
 import { followPlayheadRange, loadFollowPlayhead, saveFollowPlayhead } from "./followPlayhead";
 import Item from "./Item";
@@ -57,6 +63,7 @@ const BLUR_ROW_ID = "row-blur";
 const SPEED_ROW_ID = "row-speed";
 const TRANSCRIPT_ROW_ID = "row-transcript";
 const EMPTY_TRANSCRIPT: readonly TranscriptWord[] = [];
+const EMPTY_ATTACHED_AUDIO: AttachedAudioTimelineTrack[] = [];
 const FALLBACK_RANGE_MS = 1000;
 const TARGET_MARKER_COUNT = 12;
 
@@ -111,6 +118,12 @@ interface TimelineEditorProps {
 	onMicrophoneGainChange?: (gain: number) => void;
 	microphoneMuted?: boolean;
 	onMicrophoneMutedChange?: (muted: boolean) => void;
+	/** Sound files attached to the project, one lane each. */
+	attachedAudio?: AttachedAudioTimelineTrack[];
+	/** Opens the picker to attach a sound file. Hidden when omitted. */
+	onAddAudio?: () => void;
+	onAttachedAudioChange?: (id: string, patch: AttachedAudioPatch) => void;
+	onRemoveAttachedAudio?: (id: string) => void;
 	showTrimWaveform?: boolean;
 	/** Opens the auto-captions flow. When omitted, the captions button is hidden. */
 	onGenerateCaptions?: () => void;
@@ -619,6 +632,9 @@ function Timeline({
 	onMicrophoneMutedChange,
 	onAutoSyncMicrophone,
 	isSyncingMicrophone = false,
+	attachedAudio = EMPTY_ATTACHED_AUDIO,
+	onAttachedAudioChange,
+	onRemoveAttachedAudio,
 	transcriptWords = EMPTY_TRANSCRIPT,
 	onTranscribe,
 	isTranscribing = false,
@@ -650,6 +666,9 @@ function Timeline({
 	onMicrophoneMutedChange?: (muted: boolean) => void;
 	onAutoSyncMicrophone?: () => void;
 	isSyncingMicrophone?: boolean;
+	attachedAudio?: AttachedAudioTimelineTrack[];
+	onAttachedAudioChange?: (id: string, patch: AttachedAudioPatch) => void;
+	onRemoveAttachedAudio?: (id: string) => void;
 	transcriptWords?: readonly TranscriptWord[];
 	onTranscribe?: () => void;
 	isTranscribing?: boolean;
@@ -989,6 +1008,18 @@ function Timeline({
 				</Row>
 			)}
 
+			{attachedAudio.map((track) => (
+				<AttachedAudioRow
+					key={track.id}
+					track={track}
+					videoDurationMs={videoDurationMs}
+					currentTimeMs={currentTimeMs}
+					cutSpans={cutSpans}
+					onChange={onAttachedAudioChange}
+					onRemove={onRemoveAttachedAudio}
+				/>
+			))}
+
 			<Row
 				id={TRIM_ROW_ID}
 				label={t("lanes.trim")}
@@ -1142,6 +1173,10 @@ export default function TimelineEditor({
 	onMicrophoneGainChange,
 	microphoneMuted = false,
 	onMicrophoneMutedChange,
+	attachedAudio,
+	onAddAudio,
+	onAttachedAudioChange,
+	onRemoveAttachedAudio,
 	onGenerateCaptions,
 	isGeneratingCaptions = false,
 	captionsLabel,
@@ -1803,6 +1838,18 @@ export default function TimelineEditor({
 					>
 						<Gauge className="w-4 h-4" />
 					</Button>
+					{onAddAudio && (
+						<Button
+							onClick={onAddAudio}
+							disabled={!videoUrl}
+							variant="ghost"
+							size="icon"
+							className="h-7 w-7 rounded-lg text-slate-400 hover:text-[#34B27B] hover:bg-[#34B27B]/10 transition-all"
+							title={t("buttons.addAudio")}
+						>
+							<Music className="w-4 h-4" />
+						</Button>
+					)}
 					{onGenerateCaptions && (
 						<Button
 							onClick={onGenerateCaptions}
@@ -1954,6 +2001,9 @@ export default function TimelineEditor({
 						onMicrophoneMutedChange={onMicrophoneMutedChange}
 						onAutoSyncMicrophone={onAutoSyncMicrophone}
 						isSyncingMicrophone={isSyncingMicrophone}
+						attachedAudio={attachedAudio}
+						onAttachedAudioChange={onAttachedAudioChange}
+						onRemoveAttachedAudio={onRemoveAttachedAudio}
 						transcriptWords={transcriptWords}
 						onTranscribe={onTranscribe}
 						isTranscribing={isTranscribing}

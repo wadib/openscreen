@@ -1,5 +1,12 @@
 import type { TrimRegion } from "@/components/video-editor/types";
 
+/** A decoded sound file placed on the recording timeline. */
+export interface AudioTimelineLayer {
+	buffer: AudioBuffer;
+	offsetMs: number;
+	gain: number;
+}
+
 const CURVE_POINTS = 64;
 
 /** Equal-power fade curve (constant loudness through a crossfade). */
@@ -23,6 +30,8 @@ export async function renderAudioTimeline(
 		microphoneOffsetMs: number;
 		microphoneGain: number;
 		microphoneMuted: boolean;
+		/** Attached sound files, mixed like the microphone track. */
+		layers?: AudioTimelineLayer[];
 		/**
 		 * Crossfade length at each trim cut. The audio before a cut keeps playing (fading out)
 		 * while the audio after it fades in, so the output length is unchanged.
@@ -86,5 +95,8 @@ export async function renderAudioTimeline(
 		options.microphoneOffsetMs / 1000,
 		options.microphoneMuted ? 0 : Math.max(0, Math.min(2, options.microphoneGain)),
 	);
+	for (const layer of options.layers ?? []) {
+		schedule(layer.buffer, layer.offsetMs / 1000, Math.max(0, Math.min(2, layer.gain)));
+	}
 	return context.startRendering();
 }

@@ -15,6 +15,9 @@ export const PROJECT_MEDIA_PATH_KEYS = [
 ] as const;
 type MediaPathKey = (typeof PROJECT_MEDIA_PATH_KEYS)[number];
 type RelativePaths = Partial<Record<MediaPathKey, string>>;
+/** Remapped entries: a media key, or `attachedAudio:<id>` for an attached sound file. */
+type RemappedMedia = MediaPathKey | `attachedAudio:${string}`;
+type AttachedAudioLike = Record<string, unknown> & { path?: unknown; relativePath?: unknown };
 
 interface ProjectLike {
 	media?: Record<string, unknown> & { relativePaths?: unknown };
@@ -52,6 +55,15 @@ export function withPortableMediaPaths<T>(projectData: T, projectFilePath: strin
 		if (relative) relativePaths[key] = relative;
 	}
 	const { relativePaths: _previous, ...media } = project.media;
+	if (Array.isArray(media.attachedAudio)) {
+		media.attachedAudio = media.attachedAudio.map((entry: unknown) => {
+			if (!entry || typeof entry !== "object") return entry;
+			const { relativePath: _stale, ...track } = entry as AttachedAudioLike;
+			if (typeof track.path !== "string" || !track.path.trim()) return track;
+			const relative = relativeMediaPath(projectFilePath, track.path);
+			return relative ? { ...track, relativePath: relative } : track;
+		});
+	}
 	return {
 		...projectData,
 		media: Object.keys(relativePaths).length ? { ...media, relativePaths } : media,
@@ -99,7 +111,7 @@ export async function resolvePortableMediaPaths<T>(
 	projectData: T,
 	projectFilePath: string,
 	exists: (candidate: string) => Promise<boolean> = isFile,
-): Promise<{ project: T; remapped: MediaPathKey[] }> {
+): Promise<{ project: T; remapped: RemappedMedia[] }> {
 	if (!projectData || typeof projectData !== "object")
 		return { project: projectData, remapped: [] };
 	const project = projectData as ProjectLike;
@@ -114,7 +126,7 @@ export async function resolvePortableMediaPaths<T>(
 			? (media.relativePaths as RelativePaths)
 			: {};
 	const resolved: Record<string, unknown> = { ...media };
-	const remapped: MediaPathKey[] = [];
+	const remapped: RemappedMedia[] = [];
 	for (const key of PROJECT_MEDIA_PATH_KEYS) {
 		const absolute = typeof media[key] === "string" ? (media[key] as string) : undefined;
 		const relative = typeof relativePaths[key] === "string" ? relativePaths[key] : undefined;
@@ -128,6 +140,33 @@ export async function resolvePortableMediaPaths<T>(
 				break;
 			}
 		}
+	}
+	if (Array.isArray(media.attachedAudio)) {
+		const tracks: unknown[] = [];
+		for (const entry of media.attachedAudio) {
+			const track = entry as AttachedAudioLike;
+			const absolute = typeof track?.path === "string" ? track.path : undefined;
+			const relative = typeof track?.relativePath === "string" ? track.relativePath : undefined;
+			let found: string | undefined;
+			if (
+				absolute &&
+				!(path.isAbsolute(toLocalPath(absolute)) && (await exists(toLocalPath(absolute))))
+			) {
+				for (const candidate of mediaPathCandidates(projectFilePath, absolute, relative)) {
+					if (await exists(candidate)) {
+						found = candidate;
+						break;
+					}
+				}
+			}
+			if (found) {
+				tracks.push({ ...track, path: found });
+				remapped.push(`attachedAudio:${String(track.id ?? tracks.length)}`);
+			} else {
+				tracks.push(entry);
+			}
+		}
+		resolved.attachedAudio = tracks;
 	}
 	if (!remapped.length) return { project: projectData, remapped };
 	if (legacy) {

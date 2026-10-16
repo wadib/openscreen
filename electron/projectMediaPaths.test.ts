@@ -41,6 +41,53 @@ describe("portable project media paths", () => {
 		});
 	});
 
+	it("records attached audio relative to the project when saving", () => {
+		const projectFile = path.join(dir, "demo.openscreen");
+		const saved = withPortableMediaPaths(
+			{
+				version: 2,
+				editor: {},
+				media: {
+					screenVideoPath: path.join(dir, "screen.mp4"),
+					attachedAudio: [
+						{ id: "a", path: path.join(dir, "audio", "theme.mp3"), relativePath: "stale.mp3" },
+						{ id: "b", path: "Z:\\elsewhere\\click.wav", relativePath: "stale.wav" },
+					],
+				},
+			},
+			projectFile,
+		);
+		expect(saved.media.attachedAudio[0].relativePath).toBe("audio/theme.mp3");
+		if (process.platform !== "win32") {
+			expect(saved.media.attachedAudio[1]).not.toHaveProperty("relativePath");
+		}
+	});
+
+	it("finds attached audio moved with the project", async () => {
+		await fs.mkdir(path.join(dir, "audio"));
+		const moved = path.join(dir, "audio", "theme.mp3");
+		const screen = path.join(dir, "screen.mp4");
+		await fs.writeFile(moved, "x");
+		await fs.writeFile(screen, "x");
+		const result = await resolvePortableMediaPaths(
+			{
+				version: 2,
+				editor: {},
+				media: {
+					screenVideoPath: screen,
+					attachedAudio: [
+						{ id: "a", path: "D:\\old\\audio\\theme.mp3", relativePath: "audio/theme.mp3" },
+						{ id: "b", path: "D:\\old\\missing.wav" },
+					],
+				},
+			},
+			path.join(dir, "p.openscreen"),
+		);
+		expect(result.remapped).toEqual(["attachedAudio:a"]);
+		expect(result.project.media.attachedAudio[0].path).toBe(moved);
+		expect(result.project.media.attachedAudio[1].path).toBe("D:\\old\\missing.wav");
+	});
+
 	it("leaves projects without media untouched", () => {
 		const legacy = { version: 1, editor: {}, videoPath: "/x/y.mp4" };
 		expect(withPortableMediaPaths(legacy, path.join(dir, "p.openscreen"))).toBe(legacy);

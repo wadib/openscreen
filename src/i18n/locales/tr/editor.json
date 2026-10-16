@@ -1,6 +1,7 @@
 {
 	"errors": {
 		"noVideoLoaded": "Video yüklenmedi",
+		"attachAudioFailed": "Ses dosyası eklenemedi",
 		"videoNotReady": "Video hazır değil",
 		"unableToDetermineSourcePath": "Kaynak video yolu belirlenemiyor",
 		"failedToSaveGif": "GIF kaydedilemedi",

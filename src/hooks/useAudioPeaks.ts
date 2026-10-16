@@ -65,24 +65,35 @@ function computePeaksInWorker(
  * hook instance, so they survive re-renders and waveform toggles but not unmount.
  */
 export function useAudioPeaks(videoUrl?: string): Float32Array | null {
-	const cacheRef = useRef<Map<string, Float32Array>>(new Map());
-	const [peaks, setPeaks] = useState<Float32Array | null>(() =>
+	return useAudioWaveform(videoUrl)?.peaks ?? null;
+}
+
+export interface AudioWaveform {
+	peaks: Float32Array;
+	/** Length of the decoded audio, which the peaks span. */
+	durationMs: number;
+}
+
+/** `useAudioPeaks` plus the decoded duration, for audio that does not span the whole video. */
+export function useAudioWaveform(videoUrl?: string): AudioWaveform | null {
+	const cacheRef = useRef<Map<string, AudioWaveform>>(new Map());
+	const [waveform, setWaveform] = useState<AudioWaveform | null>(() =>
 		videoUrl ? (cacheRef.current.get(videoUrl) ?? null) : null,
 	);
 
 	useEffect(() => {
 		if (!videoUrl) {
-			setPeaks(null);
+			setWaveform(null);
 			return;
 		}
 
 		const cached = cacheRef.current.get(videoUrl);
 		if (cached) {
-			setPeaks(cached);
+			setWaveform(cached);
 			return;
 		}
 
-		setPeaks(null);
+		setWaveform(null);
 		let cancelled = false;
 		const controller = new AbortController();
 
@@ -94,15 +105,16 @@ export function useAudioPeaks(videoUrl?: string): Float32Array | null {
 				if (cancelled) return;
 				const p = await computePeaksInWorker(audioBuffer, controller.signal);
 				if (cancelled) return;
-				cacheRef.current.set(videoUrl, p);
-				setPeaks(p);
+				const decoded = { peaks: p, durationMs: audioBuffer.duration * 1000 };
+				cacheRef.current.set(videoUrl, decoded);
+				setWaveform(decoded);
 			} catch (err) {
 				// AbortError means the effect cleaned up, so no state update needed.
 				if (err instanceof DOMException && err.name === "AbortError") return;
 				// No audio track or unsupported format: degrade to no waveform, but log
 				// so an unexpectedly-missing waveform is diagnosable.
 				console.warn("useAudioPeaks: could not decode audio for waveform:", err);
-				if (!cancelled) setPeaks(null);
+				if (!cancelled) setWaveform(null);
 			}
 		})();
 
@@ -112,5 +124,5 @@ export function useAudioPeaks(videoUrl?: string): Float32Array | null {
 		};
 	}, [videoUrl]);
 
-	return peaks;
+	return waveform;
 }

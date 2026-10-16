@@ -9,6 +9,7 @@
 	"loadingEditor": "正在載入編輯器...",
 	"errors": {
 		"noVideoLoaded": "未載入影片",
+		"attachAudioFailed": "無法附加音訊檔案",
 		"videoNotReady": "影片未就緒",
 		"unableToDetermineSourcePath": "無法確定來源影片路徑",
 		"failedToSaveGif": "儲存 GIF 失敗",

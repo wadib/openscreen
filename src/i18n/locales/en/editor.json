@@ -9,6 +9,7 @@
 	"loadingEditor": "Loading editor...",
 	"errors": {
 		"noVideoLoaded": "No video loaded",
+		"attachAudioFailed": "Could not attach the sound file",
 		"videoNotReady": "Video not ready",
 		"unableToDetermineSourcePath": "Unable to determine source video path",
 		"failedToSaveGif": "Failed to save GIF",

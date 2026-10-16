@@ -5,6 +5,7 @@
 		"addTrim": "新增剪輯 (T)",
 		"addAnnotation": "新增標註 (A)",
 		"addSpeed": "新增速度 (S)",
+		"addAudio": "附加音訊檔案",
 		"addBlur": "新增模糊 (B)"
 	},
 	"hints": {
@@ -58,10 +59,20 @@
 		"autoSync": "自動",
 		"autoSyncHint": "自動測量麥克風偏移"
 	},
+	"attachedAudio": {
+		"mute": "將音訊靜音",
+		"unmute": "取消音訊靜音",
+		"start": "開始",
+		"startHint": "聲音在錄製中開始的位置（秒）",
+		"toPlayhead": "從播放頭開始",
+		"level": "音量",
+		"remove": "移除音訊檔案"
+	},
 	"lanes": {
 		"zoom": "縮放",
 		"transcript": "逐字稿",
 		"microphone": "麥克風",
+		"audio": "音訊",
 		"trim": "修剪",
 		"annotation": "文字",
 		"blur": "模糊",

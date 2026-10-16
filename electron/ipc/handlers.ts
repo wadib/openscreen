@@ -27,6 +27,7 @@ import {
 import type { NativeMacRecordingRequest } from "../../src/lib/nativeMacRecording";
 import type { NativeWindowsRecordingRequest } from "../../src/lib/nativeWindowsRecording";
 import {
+	ATTACHED_AUDIO_EXTENSIONS,
 	type CursorCaptureMode,
 	mergeRecordingSession,
 	normalizeCursorCaptureMode,
@@ -281,6 +282,25 @@ async function prepareSupplementalPreviewAudioTrack(videoPath: string) {
 	}
 
 	return { success: true, path: pathToFileURL(outputPath).toString() };
+}
+
+/**
+ * Approve a sound file attached to a project. Like video reads without trusted folders, any
+ * existing file with an audio extension is approved, so attached music can live anywhere
+ * while other kinds of files stay unreadable.
+ */
+async function approveAttachedAudioPath(filePath?: string | null): Promise<string | null> {
+	const normalizedPath = normalizeVideoSourcePath(filePath);
+	if (!normalizedPath) return null;
+	const extension = path.extname(normalizedPath).slice(1).toLowerCase();
+	if (!(ATTACHED_AUDIO_EXTENSIONS as readonly string[]).includes(extension)) return null;
+	try {
+		if (!(await fs.stat(normalizedPath)).isFile()) return null;
+	} catch {
+		return null;
+	}
+	approveFilePath(normalizedPath);
+	return normalizedPath;
 }
 
 async function approveReadableVideoPath(
@@ -3213,6 +3233,37 @@ export function registerIpcHandlers(
 		}
 	});
 
+	ipcMain.handle("open-audio-file-picker", async () => {
+		try {
+			const dialogOptions = buildDialogOptions(
+				{
+					title: mainT("dialogs", "fileDialogs.selectAudio"),
+					filters: [
+						{
+							name: mainT("dialogs", "fileDialogs.audioFiles"),
+							extensions: [...ATTACHED_AUDIO_EXTENSIONS],
+						},
+						{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
+					],
+					properties: ["openFile"],
+				},
+				getMainWindow(),
+			);
+			const result = await dialog.showOpenDialog(dialogOptions);
+			if (result.canceled || result.filePaths.length === 0) {
+				return { success: false, canceled: true };
+			}
+			const normalizedPath = await approveAttachedAudioPath(result.filePaths[0]);
+			if (!normalizedPath) {
+				return { success: false, message: "Selected file is not a supported audio file" };
+			}
+			return { success: true, path: normalizedPath };
+		} catch (error) {
+			console.error("Failed to open audio file picker:", error);
+			return { success: false, message: "Failed to open file picker", error: String(error) };
+		}
+	});
+
 	ipcMain.handle("reveal-in-folder", async (_, filePath: string) => {
 		try {
 			// showItemInFolder returns nothing, it throws on error
@@ -3238,7 +3289,8 @@ export function registerIpcHandlers(
 
 	ipcMain.handle("read-binary-file", async (_, filePath: string) => {
 		try {
-			const normalizedPath = await approveReadableVideoPath(filePath);
+			const normalizedPath =
+				(await approveReadableVideoPath(filePath)) ?? (await approveAttachedAudioPath(filePath));
 			if (!normalizedPath) {
 				return {
 					success: false,

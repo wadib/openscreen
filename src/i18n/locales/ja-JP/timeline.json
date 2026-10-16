@@ -5,7 +5,8 @@
 		"addTrim": "トリムを追加 (T)",
 		"addAnnotation": "注釈を追加 (A)",
 		"addBlur": "ぼかしを追加 (B)",
-		"addSpeed": "再生速度を追加 (S)"
+		"addSpeed": "再生速度を追加 (S)",
+		"addAudio": "音声ファイルを添付"
 	},
 	"hints": {
 		"pressZoom": "Zキーを押してズームを追加",
@@ -58,10 +59,20 @@
 		"autoSync": "自動",
 		"autoSyncHint": "マイクのオフセットを自動で測定"
 	},
+	"attachedAudio": {
+		"mute": "音声をミュート",
+		"unmute": "音声のミュートを解除",
+		"start": "開始",
+		"startHint": "録画内で音声が始まる位置（秒）",
+		"toPlayhead": "再生位置から開始",
+		"level": "レベル",
+		"remove": "音声ファイルを削除"
+	},
 	"lanes": {
 		"zoom": "ズーム",
 		"transcript": "文字起こし",
 		"microphone": "マイク",
+		"audio": "音声",
 		"trim": "トリム",
 		"annotation": "テキスト",
 		"blur": "ぼかし",

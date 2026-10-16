@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	attachedAudioName,
 	mergeRecordingSession,
 	normalizeCursorCaptureMode,
 	normalizeRecordingSession,
@@ -94,5 +95,40 @@ describe("microphone track sessions", () => {
 		});
 		expect(session?.microphoneOffsetMs).toBe(30_000);
 		expect(session?.microphoneGain).toBe(0);
+	});
+});
+
+describe("attached audio", () => {
+	it("keeps attached sound files and clamps their controls", () => {
+		const session = normalizeRecordingSession({
+			screenVideoPath: "recording.mp4",
+			attachedAudio: [
+				{ id: "music", path: " C:\\Music\\theme.mp3 ", startMs: 1500.4, gain: 5, muted: true },
+				{ id: "music", path: "/sfx/click.wav", startMs: -99_999_999, gain: -1 },
+				{ id: "empty", path: "   " },
+				"not a track",
+				{ path: "/voice.m4a", relativePath: "voice.m4a" },
+			],
+			createdAt: 1,
+		});
+		expect(session?.attachedAudio).toEqual([
+			{ id: "music", path: "C:\\Music\\theme.mp3", startMs: 1500, gain: 2, muted: true },
+			{ id: "music-2", path: "/sfx/click.wav", startMs: -21_600_000, gain: 0 },
+			{ id: "audio-3", path: "/voice.m4a", startMs: 0, gain: 1, relativePath: "voice.m4a" },
+		]);
+	});
+
+	it("omits attached audio when there is none", () => {
+		const session = normalizeRecordingSession({
+			screenVideoPath: "recording.mp4",
+			attachedAudio: [],
+			createdAt: 1,
+		});
+		expect(session).not.toHaveProperty("attachedAudio");
+	});
+
+	it("names a track after its file on either platform", () => {
+		expect(attachedAudioName("C:\\Music\\theme.mp3")).toBe("theme.mp3");
+		expect(attachedAudioName("/home/me/sfx/click.wav")).toBe("click.wav");
 	});
 });

@@ -8,13 +8,21 @@ import {
 	NO_AUDIO_ENHANCEMENT,
 } from "@/lib/audio/audioEnhance";
 import { decodeAudioTimeline } from "@/lib/audio/decodeAudioTimeline";
-import { renderAudioTimeline } from "./audioTimeline";
+import { type AudioTimelineLayer, renderAudioTimeline } from "./audioTimeline";
 import type { ExportAudioMuxerCodec, VideoMuxer } from "./muxer";
 
 const AUDIO_BITRATE = 128_000;
 const DECODE_BACKPRESSURE_LIMIT = 20;
 const MIN_SPEED_REGION_DELTA_MS = 0.0001;
 const SEEK_TIMEOUT_MS = 5_000;
+
+/** A sound file mixed into the export on the recording timeline (microphone or attached). */
+export interface ExportAudioLayer {
+	url: string;
+	offsetMs: number;
+	gain: number;
+	muted?: boolean;
+}
 
 export interface ExportAudioCodec {
 	encoderCodec: string;
@@ -349,7 +357,11 @@ export class AudioProcessor {
 		microphoneOffsetMs = 0,
 		microphoneGain = 1,
 		microphoneMuted = false,
-		options: { enhancement?: AudioEnhancement; crossfadeSec?: number } = {},
+		options: {
+			enhancement?: AudioEnhancement;
+			crossfadeSec?: number;
+			attachedAudio?: ExportAudioLayer[];
+		} = {},
 	): Promise<void> {
 		const sortedTrims = trimRegions ? [...trimRegions].sort((a, b) => a.startMs - b.startMs) : [];
 		const sortedSpeedRegions = speedRegions
@@ -361,9 +373,16 @@ export class AudioProcessor {
 		const enhancement = options.enhancement ?? NO_AUDIO_ENHANCEMENT;
 		const enhance = hasAudioEnhancement(enhancement);
 		const crossfadeSec = Math.max(0, options.crossfadeSec ?? 0);
+		const attachedAudio = (options.attachedAudio ?? []).filter(
+			(layer) => !layer.muted && layer.gain > 0,
+		);
+		const hasAttachedAudio = attachedAudio.length > 0;
 
 		// Mixing, crossfades and enhancement all need the whole timeline as one AudioBuffer.
-		if (sortedSpeedRegions.length === 0 && (microphoneAudioUrl || enhance || crossfadeSec > 0)) {
+		if (
+			sortedSpeedRegions.length === 0 &&
+			(microphoneAudioUrl || hasAttachedAudio || enhance || crossfadeSec > 0)
+		) {
 			const decodeOptions = { isCancelled: () => this.cancelled };
 			const info = await demuxer.getMediaInfo();
 			const system = info.streams.some((stream) => stream.codec_type_string === "audio")
@@ -376,6 +395,12 @@ export class AudioProcessor {
 			if (microphoneAudioUrl && !microphoneMuted && !microphone) {
 				throw new Error("Microphone source has no audio track");
 			}
+			const layers: AudioTimelineLayer[] = [];
+			for (const layer of attachedAudio) {
+				const buffer = await decodeAudioTimeline(layer.url, decodeOptions);
+				if (!buffer) throw new Error(`Attached audio has no audio track: ${layer.url}`);
+				layers.push({ buffer, offsetMs: layer.offsetMs, gain: layer.gain });
+			}
 			let rendered = await renderAudioTimeline(system, microphone, {
 				durationSec: validatedDurationSec,
 				sampleRate: exportCodec.sampleRate,
@@ -384,6 +409,7 @@ export class AudioProcessor {
 				microphoneOffsetMs,
 				microphoneGain,
 				microphoneMuted,
+				layers,
 				crossfadeSec,
 			});
 			if (rendered && enhance && !this.cancelled) {
@@ -394,16 +420,25 @@ export class AudioProcessor {
 		}
 
 		// Speed edits need timeline playback to preserve pitch.
-		if (sortedSpeedRegions.length > 0 || microphoneAudioUrl) {
+		if (sortedSpeedRegions.length > 0 || microphoneAudioUrl || hasAttachedAudio) {
 			const renderedAudioBlob = await this.renderPitchPreservedTimelineAudio(
 				videoUrl,
 				sortedTrims,
 				sortedSpeedRegions,
 				validatedDurationSec,
-				microphoneAudioUrl,
-				microphoneOffsetMs,
-				microphoneGain,
-				microphoneMuted,
+				[
+					...(microphoneAudioUrl
+						? [
+								{
+									url: microphoneAudioUrl,
+									offsetMs: microphoneOffsetMs,
+									gain: microphoneGain,
+									muted: microphoneMuted,
+								},
+							]
+						: []),
+					...attachedAudio,
+				],
 			);
 			if (!this.cancelled && renderedAudioBlob.size > 0 && enhance) {
 				const decoded = await decodeAudioTimeline(renderedAudioBlob, {
@@ -657,19 +692,18 @@ export class AudioProcessor {
 		trimRegions: TrimRegion[],
 		speedRegions: SpeedRegion[],
 		validatedDurationSec: number,
-		microphoneAudioUrl?: string,
-		microphoneOffsetMs = 0,
-		microphoneGain = 1,
-		microphoneMuted = false,
+		audioLayers: ExportAudioLayer[] = [],
 	): Promise<Blob> {
 		const media = document.createElement("audio");
 		media.src = videoUrl;
 		media.preload = "auto";
-		const microphoneMedia = microphoneAudioUrl ? document.createElement("audio") : null;
-		if (microphoneMedia) {
-			microphoneMedia.src = microphoneAudioUrl ?? "";
-			microphoneMedia.preload = "auto";
-		}
+		// Microphone and attached sound files play alongside the recording, each at its offset.
+		const layers = audioLayers.map((layer) => {
+			const element = document.createElement("audio");
+			element.src = layer.url;
+			element.preload = "auto";
+			return { ...layer, media: element };
+		});
 
 		const pitchMedia = media as HTMLMediaElement & {
 			preservesPitch?: boolean;
@@ -681,7 +715,7 @@ export class AudioProcessor {
 		pitchMedia.webkitPreservesPitch = true;
 
 		await this.waitForLoadedMetadata(media);
-		if (microphoneMedia) await this.waitForLoadedMetadata(microphoneMedia);
+		for (const layer of layers) await this.waitForLoadedMetadata(layer.media);
 		if (this.cancelled) {
 			throw new Error("Export cancelled");
 		}
@@ -690,30 +724,31 @@ export class AudioProcessor {
 		const sourceNode = audioContext.createMediaElementSource(media);
 		const destinationNode = audioContext.createMediaStreamDestination();
 		sourceNode.connect(destinationNode);
-		const microphoneSourceNode = microphoneMedia
-			? audioContext.createMediaElementSource(microphoneMedia)
-			: null;
-		const microphoneGainNode = microphoneSourceNode ? audioContext.createGain() : null;
-		if (microphoneSourceNode && microphoneGainNode) {
-			microphoneGainNode.gain.value = microphoneMuted
-				? 0
-				: Math.max(0, Math.min(2, microphoneGain));
-			microphoneSourceNode.connect(microphoneGainNode);
-			microphoneGainNode.connect(destinationNode);
-		}
-		const syncMicrophone = async (videoTime: number, shouldPlay: boolean) => {
-			if (!microphoneMedia) return;
-			const targetTime = videoTime - microphoneOffsetMs / 1000;
-			if (targetTime < 0 || targetTime >= microphoneMedia.duration) {
-				microphoneMedia.pause();
-				if (targetTime < 0) microphoneMedia.currentTime = 0;
-				return;
+		const layerNodes = layers.map((layer) => {
+			const source = audioContext.createMediaElementSource(layer.media);
+			const gain = audioContext.createGain();
+			gain.gain.value = layer.muted ? 0 : Math.max(0, Math.min(2, layer.gain));
+			source.connect(gain);
+			gain.connect(destinationNode);
+			return { source, gain };
+		});
+		const syncLayers = async (videoTime: number, shouldPlay: boolean) => {
+			for (const layer of layers) {
+				const targetTime = videoTime - layer.offsetMs / 1000;
+				if (targetTime < 0 || targetTime >= layer.media.duration) {
+					layer.media.pause();
+					if (targetTime < 0) layer.media.currentTime = 0;
+					continue;
+				}
+				if (Math.abs(layer.media.currentTime - targetTime) > 0.05) {
+					await this.seekTo(layer.media, targetTime);
+				}
+				layer.media.playbackRate = media.playbackRate;
+				if (shouldPlay && layer.media.paused) await layer.media.play();
 			}
-			if (Math.abs(microphoneMedia.currentTime - targetTime) > 0.05) {
-				await this.seekTo(microphoneMedia, targetTime);
-			}
-			microphoneMedia.playbackRate = media.playbackRate;
-			if (shouldPlay && microphoneMedia.paused) await microphoneMedia.play();
+		};
+		const pauseLayers = () => {
+			for (const layer of layers) layer.media.pause();
 		};
 
 		let rafId: number | null = null;
@@ -748,14 +783,14 @@ export class AudioProcessor {
 			if (initialSpeedRegion) {
 				media.playbackRate = initialSpeedRegion.speed;
 			}
-			await syncMicrophone(startPosition, false);
+			await syncLayers(startPosition, false);
 
 			// Start recording only after seeking past trims.
 			const recording = this.startAudioRecording(destinationNode.stream);
 			recorder = recording.recorder;
 			recordedBlobPromise = recording.recordedBlobPromise;
 			await media.play();
-			await syncMicrophone(startPosition, true);
+			await syncLayers(startPosition, true);
 
 			await new Promise<void>((resolve, reject) => {
 				const cleanup = () => {
@@ -788,7 +823,7 @@ export class AudioProcessor {
 					// container metadata.
 					if (media.currentTime >= validatedDurationSec) {
 						media.pause();
-						microphoneMedia?.pause();
+						pauseLayers();
 						cleanup();
 						resolve();
 						return;
@@ -816,7 +851,7 @@ export class AudioProcessor {
 								return;
 							}
 							if (recorder?.state === "paused") recorder.resume();
-							void syncMicrophone(skipToTime, true).catch(() => undefined);
+							void syncLayers(skipToTime, true).catch(() => undefined);
 							media
 								.play()
 								.then(() => {
@@ -845,19 +880,19 @@ export class AudioProcessor {
 					const playbackRate = activeSpeedRegion ? activeSpeedRegion.speed : 1;
 					if (Math.abs(media.playbackRate - playbackRate) > 0.0001) {
 						media.playbackRate = playbackRate;
-						if (microphoneMedia) microphoneMedia.playbackRate = playbackRate;
+						for (const layer of layers) layer.media.playbackRate = playbackRate;
 					}
-					if (microphoneMedia) {
-						const microphoneTarget = media.currentTime - microphoneOffsetMs / 1000;
-						if (microphoneTarget >= 0 && microphoneTarget < microphoneMedia.duration) {
-							if (Math.abs(microphoneMedia.currentTime - microphoneTarget) > 0.15) {
-								microphoneMedia.currentTime = microphoneTarget;
+					for (const layer of layers) {
+						const layerTarget = media.currentTime - layer.offsetMs / 1000;
+						if (layerTarget >= 0 && layerTarget < layer.media.duration) {
+							if (Math.abs(layer.media.currentTime - layerTarget) > 0.15) {
+								layer.media.currentTime = layerTarget;
 							}
-							if (microphoneMedia.paused && !media.paused) {
-								void microphoneMedia.play().catch(() => undefined);
+							if (layer.media.paused && !media.paused) {
+								void layer.media.play().catch(() => undefined);
 							}
 						} else {
-							microphoneMedia.pause();
+							layer.media.pause();
 						}
 					}
 
@@ -878,21 +913,23 @@ export class AudioProcessor {
 				cancelAnimationFrame(rafId);
 			}
 			media.pause();
-			microphoneMedia?.pause();
+			pauseLayers();
 			if (recorder && recorder.state !== "inactive") {
 				recorder.stop();
 			}
 			destinationNode.stream.getTracks().forEach((track) => track.stop());
 			sourceNode.disconnect();
-			microphoneSourceNode?.disconnect();
-			microphoneGainNode?.disconnect();
+			for (const node of layerNodes) {
+				node.source.disconnect();
+				node.gain.disconnect();
+			}
 			destinationNode.disconnect();
 			await audioContext.close();
 			media.src = "";
 			media.load();
-			if (microphoneMedia) {
-				microphoneMedia.src = "";
-				microphoneMedia.load();
+			for (const layer of layers) {
+				layer.media.src = "";
+				layer.media.load();
 			}
 		}
 

@@ -5,7 +5,8 @@
 		"addTrim": "Adicionar Recorte (T)",
 		"addAnnotation": "Adicionar Anotação (A)",
 		"addBlur": "Adicionar Desfoque (B)",
-		"addSpeed": "Adicionar Velocidade (S)"
+		"addSpeed": "Adicionar Velocidade (S)",
+		"addAudio": "Anexar Arquivo de Áudio"
 	},
 	"hints": {
 		"pressZoom": "Pressione Z para adicionar zoom",
@@ -58,10 +59,20 @@
 		"autoSync": "Auto",
 		"autoSyncHint": "Medir automaticamente o deslocamento do microfone"
 	},
+	"attachedAudio": {
+		"mute": "Silenciar áudio",
+		"unmute": "Reativar áudio",
+		"start": "Início",
+		"startHint": "Onde o som começa na gravação, em segundos",
+		"toPlayhead": "Começar no cursor de reprodução",
+		"level": "Nível",
+		"remove": "Remover arquivo de áudio"
+	},
 	"lanes": {
 		"zoom": "Zoom",
 		"transcript": "Transcrição",
 		"microphone": "Mic",
+		"audio": "Áudio",
 		"trim": "Corte",
 		"annotation": "Texto",
 		"blur": "Desfoque",

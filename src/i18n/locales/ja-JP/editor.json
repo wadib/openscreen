@@ -9,6 +9,7 @@
 	"loadingEditor": "エディターを読み込み中...",
 	"errors": {
 		"noVideoLoaded": "動画が読み込まれていません",
+		"attachAudioFailed": "音声ファイルを添付できませんでした",
 		"videoNotReady": "動画の準備ができていません",
 		"unableToDetermineSourcePath": "元動画のパスを特定できません",
 		"failedToSaveGif": "GIFの保存に失敗しました",

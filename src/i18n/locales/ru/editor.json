@@ -9,6 +9,7 @@
 	"loadingEditor": "Загрузка редактора...",
 	"errors": {
 		"noVideoLoaded": "Видео не загружено",
+		"attachAudioFailed": "Не удалось прикрепить аудиофайл",
 		"videoNotReady": "Видео не готово",
 		"unableToDetermineSourcePath": "Не удалось определить путь к исходному видео",
 		"failedToSaveGif": "Не удалось сохранить GIF",

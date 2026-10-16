@@ -13,6 +13,10 @@ export interface BackgroundWaveformProps {
 	topInset?: number;
 	/** Inset from canvas bottom so the waveform aligns with item content bottom. Defaults to 0. */
 	bottomInset?: number;
+	/** Timeline position where the audio starts (ms). Defaults to 0. */
+	offsetMs?: number;
+	/** Length the peaks span (ms). Defaults to `videoDurationMs`. */
+	sourceDurationMs?: number;
 }
 
 /**
@@ -29,6 +33,8 @@ export default function BackgroundWaveform({
 	videoDurationMs,
 	topInset = 0,
 	bottomInset = 0,
+	offsetMs = 0,
+	sourceDurationMs,
 }: BackgroundWaveformProps) {
 	const { range } = useTimelineContext();
 	const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -79,7 +85,8 @@ export default function BackgroundWaveform({
 		const W = canvasSize.w;
 		const H = canvasSize.h;
 		const rangeMs = range.end - range.start;
-		if (rangeMs <= 0 || videoDurationMs <= 0) return;
+		const spanMs = sourceDurationMs ?? videoDurationMs;
+		if (rangeMs <= 0 || spanMs <= 0) return;
 
 		// Draw within [topY, bottomY] so the waveform aligns with item bounds
 		// regardless of sub-pixel rounding on the canvas element.
@@ -95,10 +102,14 @@ export default function BackgroundWaveform({
 		// and gamma-curved, drawn upward from bottomY.
 		const colY = new Float32Array(W);
 		for (let x = 0; x < W; x++) {
-			const startMs = range.start + (x / W) * rangeMs;
-			const endMs = range.start + ((x + 1) / W) * rangeMs;
-			const lo = Math.max(0, Math.floor((startMs / videoDurationMs) * N));
-			const hi = Math.min(N - 1, Math.ceil((endMs / videoDurationMs) * N));
+			const startMs = range.start + (x / W) * rangeMs - offsetMs;
+			const endMs = range.start + ((x + 1) / W) * rangeMs - offsetMs;
+			if (endMs <= 0 || startMs >= spanMs) {
+				colY[x] = bottomY;
+				continue;
+			}
+			const lo = Math.max(0, Math.floor((startMs / spanMs) * N));
+			const hi = Math.min(N - 1, Math.ceil((endMs / spanMs) * N));
 
 			let absMax = 0;
 			for (let i = lo; i <= hi; i++) {
@@ -132,7 +143,17 @@ export default function BackgroundWaveform({
 		ctx.strokeStyle = "rgba(74, 222, 128, 0.85)";
 		ctx.lineWidth = 1;
 		ctx.stroke();
-	}, [peaks, normFactor, range, canvasSize, videoDurationMs, topInset, bottomInset]);
+	}, [
+		peaks,
+		normFactor,
+		range,
+		canvasSize,
+		videoDurationMs,
+		topInset,
+		bottomInset,
+		offsetMs,
+		sourceDurationMs,
+	]);
 
 	return <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none w-full h-full" />;
 }

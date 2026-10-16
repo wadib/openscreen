@@ -92,6 +92,11 @@ export class StudioFiles {
 		for (const key of ["screenVideoPath", "webcamVideoPath", "microphoneAudioPath"]) {
 			if (media[key] !== undefined) media[key] = await this.readPath(media[key]);
 		}
+		if (Array.isArray(media.attachedAudio)) {
+			for (const track of media.attachedAudio) {
+				if (track && typeof track === "object") track.path = await this.readPath(track.path);
+			}
+		}
 		const wallpaper = project.editor.wallpaper;
 		if (
 			wallpaper &&

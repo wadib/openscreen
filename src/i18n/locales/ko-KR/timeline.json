@@ -5,6 +5,7 @@
 		"addTrim": "트림 추가 (T)",
 		"addAnnotation": "주석 추가 (A)",
 		"addSpeed": "속도 추가 (S)",
+		"addAudio": "오디오 파일 첨부",
 		"addBlur": "블러 추가 (B)"
 	},
 	"hints": {
@@ -58,10 +59,20 @@
 		"autoSync": "자동",
 		"autoSyncHint": "마이크 오프셋을 자동으로 측정"
 	},
+	"attachedAudio": {
+		"mute": "오디오 음소거",
+		"unmute": "오디오 음소거 해제",
+		"start": "시작",
+		"startHint": "녹화에서 소리가 시작되는 위치(초)",
+		"toPlayhead": "재생 헤드에서 시작",
+		"level": "레벨",
+		"remove": "오디오 파일 제거"
+	},
 	"lanes": {
 		"zoom": "줌",
 		"transcript": "자막 원고",
 		"microphone": "마이크",
+		"audio": "오디오",
 		"trim": "트림",
 		"annotation": "텍스트",
 		"blur": "흐림",

@@ -8,7 +8,87 @@ export interface ProjectMedia {
 	microphoneOffsetMs?: number;
 	microphoneGain?: number;
 	microphoneMuted?: boolean;
+	/** Sound files the user attached in the editor (music, voice-over, effects). */
+	attachedAudio?: AttachedAudioTrack[];
 	cursorCaptureMode?: CursorCaptureMode;
+}
+
+/**
+ * A sound file mixed into the recording. It sits on the recording's own timeline, like the
+ * microphone track: trims cut it and speed regions change its rate.
+ */
+export interface AttachedAudioTrack {
+	id: string;
+	path: string;
+	/** Where the file starts on the recording timeline (ms). Negative skips into the file. */
+	startMs: number;
+	/** Level multiplier, 0..2. */
+	gain: number;
+	muted?: boolean;
+	/** Path relative to the project file, written on save so copied projects still find it. */
+	relativePath?: string;
+}
+
+export const ATTACHED_AUDIO_EXTENSIONS = [
+	"mp3",
+	"wav",
+	"m4a",
+	"aac",
+	"ogg",
+	"oga",
+	"opus",
+	"flac",
+	"weba",
+	"webm",
+] as const;
+const ATTACHED_AUDIO_MAX_START_MS = 6 * 60 * 60 * 1000;
+const ATTACHED_AUDIO_MAX_TRACKS = 32;
+
+export function clampAttachedAudioStartMs(value: number): number {
+	return Math.max(
+		-ATTACHED_AUDIO_MAX_START_MS,
+		Math.min(ATTACHED_AUDIO_MAX_START_MS, Math.round(value)),
+	);
+}
+
+export function clampAttachedAudioGain(value: number): number {
+	return Math.max(0, Math.min(2, value));
+}
+
+/** File name shown for an attached sound file; accepts Windows and POSIX paths. */
+export function attachedAudioName(audioPath: string): string {
+	return audioPath.split(/[\\/]/).filter(Boolean).pop() ?? audioPath;
+}
+
+export function normalizeAttachedAudio(candidate: unknown): AttachedAudioTrack[] | undefined {
+	if (!Array.isArray(candidate)) return undefined;
+	const tracks: AttachedAudioTrack[] = [];
+	const ids = new Set<string>();
+	for (const entry of candidate.slice(0, ATTACHED_AUDIO_MAX_TRACKS)) {
+		if (!entry || typeof entry !== "object") continue;
+		const raw = entry as Partial<AttachedAudioTrack>;
+		const audioPath = normalizePath(raw.path);
+		if (!audioPath) continue;
+		let id = normalizePath(raw.id) ?? `audio-${tracks.length + 1}`;
+		while (ids.has(id)) id = `${id}-${tracks.length + 1}`;
+		ids.add(id);
+		const relativePath = normalizePath(raw.relativePath);
+		tracks.push({
+			id,
+			path: audioPath,
+			startMs:
+				typeof raw.startMs === "number" && Number.isFinite(raw.startMs)
+					? clampAttachedAudioStartMs(raw.startMs)
+					: 0,
+			gain:
+				typeof raw.gain === "number" && Number.isFinite(raw.gain)
+					? clampAttachedAudioGain(raw.gain)
+					: 1,
+			...(raw.muted === true ? { muted: true } : {}),
+			...(relativePath ? { relativePath } : {}),
+		});
+	}
+	return tracks.length ? tracks : undefined;
 }
 
 export type CursorCaptureMode = "editable-overlay" | "system" | "hidden";
@@ -96,6 +176,7 @@ export function normalizeProjectMedia(candidate: unknown): ProjectMedia | null {
 		typeof raw.microphoneGain === "number" && Number.isFinite(raw.microphoneGain)
 			? Math.max(0, Math.min(2, raw.microphoneGain))
 			: undefined;
+	const attachedAudio = normalizeAttachedAudio(raw.attachedAudio);
 
 	return {
 		screenVideoPath,
@@ -105,6 +186,7 @@ export function normalizeProjectMedia(candidate: unknown): ProjectMedia | null {
 		...(microphoneOffsetMs !== undefined ? { microphoneOffsetMs } : {}),
 		...(microphoneGain !== undefined ? { microphoneGain } : {}),
 		...(typeof raw.microphoneMuted === "boolean" ? { microphoneMuted: raw.microphoneMuted } : {}),
+		...(attachedAudio ? { attachedAudio } : {}),
 		...(cursorCaptureMode ? { cursorCaptureMode } : {}),
 	};
 }

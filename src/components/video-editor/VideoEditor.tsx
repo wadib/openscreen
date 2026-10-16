@@ -52,7 +52,14 @@ import {
 } from "@/lib/exporter";
 import { computeFrameStepTime } from "@/lib/frameStep";
 import { recordedBlursToAnnotations } from "@/lib/liveBlur";
-import type { CursorCaptureMode, ProjectMedia } from "@/lib/recordingSession";
+import {
+	type AttachedAudioTrack,
+	attachedAudioName,
+	type CursorCaptureMode,
+	clampAttachedAudioGain,
+	clampAttachedAudioStartMs,
+	type ProjectMedia,
+} from "@/lib/recordingSession";
 import { matchesShortcut } from "@/lib/shortcuts";
 import type { ProjectTranscript } from "@/lib/transcript/transcript";
 import {
@@ -241,6 +248,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 	const [microphoneOffsetMs, setMicrophoneOffsetMs] = useState(0);
 	const [microphoneGain, setMicrophoneGain] = useState(1);
 	const [microphoneMuted, setMicrophoneMuted] = useState(false);
+	const [attachedAudio, setAttachedAudio] = useState<AttachedAudioTrack[]>([]);
 	const [currentProjectPath, setCurrentProjectPath] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -328,6 +336,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 	const [recordedBlurSource, setRecordedBlurSource] = useState<string | null>(null);
 	const canExportOriginal =
 		!microphoneAudioPath &&
+		attachedAudio.length === 0 &&
 		recordedBlurSource !== fromFileUrl(videoSourcePath ?? videoPath ?? "") &&
 		!annotationRegions.some((region) => region.type === "blur") &&
 		/\.mp4$/i.test(videoSourcePath ?? fromFileUrl(videoPath ?? ""));
@@ -394,6 +403,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 						microphoneMuted,
 					}
 				: {}),
+			...(attachedAudio.length ? { attachedAudio } : {}),
 			...(recordingCursorCaptureMode ? { cursorCaptureMode: recordingCursorCaptureMode } : {}),
 		};
 	}, [
@@ -406,6 +416,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 		microphoneOffsetMs,
 		microphoneGain,
 		microphoneMuted,
+		attachedAudio,
 		recordingCursorCaptureMode,
 	]);
 
@@ -453,6 +464,11 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 			setMicrophoneOffsetMs(projectMedia.microphoneOffsetMs ?? 0);
 			setMicrophoneGain(projectMedia.microphoneGain ?? 1);
 			setMicrophoneMuted(projectMedia.microphoneMuted ?? false);
+			// relativePath is recomputed on every save, so the editor keeps only the live path.
+			const projectAttachedAudio = (projectMedia.attachedAudio ?? []).map(
+				({ relativePath: _relativePath, ...track }) => track,
+			);
+			setAttachedAudio(projectAttachedAudio);
 			setRecordingCursorCaptureMode(projectCursorCaptureMode);
 			setCurrentProjectPath(path ?? null);
 
@@ -539,6 +555,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 									microphoneMuted: projectMedia.microphoneMuted ?? false,
 								}
 							: {}),
+						...(projectAttachedAudio.length ? { attachedAudio: projectAttachedAudio } : {}),
 						...(projectCursorCaptureMode ? { cursorCaptureMode: projectCursorCaptureMode } : {}),
 					},
 					normalizedEditor,
@@ -661,6 +678,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 					setMicrophoneOffsetMs(session.microphoneOffsetMs ?? 0);
 					setMicrophoneGain(session.microphoneGain ?? 1);
 					setMicrophoneMuted(session.microphoneMuted ?? false);
+					setAttachedAudio([]);
 					setRecordingCursorCaptureMode(session.cursorCaptureMode ?? null);
 					setCurrentProjectPath(null);
 					setLastSavedSnapshot(
@@ -964,6 +982,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 		setMicrophoneOffsetMs(0);
 		setMicrophoneGain(1);
 		setMicrophoneMuted(false);
+		setAttachedAudio([]);
 		setTranscript(null);
 		setCurrentProjectPath(null);
 		setLastSavedSnapshot(null);
@@ -1094,6 +1113,65 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 		if (!video) return;
 		video.currentTime = time;
 	}
+
+	const attachedAudioPreview = useMemo(
+		() =>
+			attachedAudio.map((track) => ({
+				id: track.id,
+				url: toFileUrl(track.path),
+				startMs: track.startMs,
+				gain: track.gain,
+				muted: track.muted,
+			})),
+		[attachedAudio],
+	);
+	const attachedAudioTimeline = useMemo(
+		() =>
+			attachedAudioPreview.map((track, index) => ({
+				...track,
+				name: attachedAudioName(attachedAudio[index].path),
+			})),
+		[attachedAudio, attachedAudioPreview],
+	);
+
+	const handleAddAudio = useCallback(async () => {
+		const result = await window.electronAPI?.openAudioFilePicker?.();
+		if (!result?.success || !result.path) {
+			if (result && !result.canceled) toast.error(result.message ?? t("errors.attachAudioFailed"));
+			return;
+		}
+		const audioPath = result.path;
+		const startMs = clampAttachedAudioStartMs(
+			(videoPlaybackRef.current?.video?.currentTime ?? 0) * 1000,
+		);
+		setAttachedAudio((tracks) => [
+			...tracks,
+			{ id: `audio-${Date.now().toString(36)}`, path: audioPath, startMs, gain: 1 },
+		]);
+	}, [t]);
+
+	const handleAttachedAudioChange = useCallback(
+		(id: string, patch: Partial<Pick<AttachedAudioTrack, "startMs" | "gain" | "muted">>) => {
+			setAttachedAudio((tracks) =>
+				tracks.map((track) => {
+					if (track.id !== id) return track;
+					const next = { ...track };
+					if (patch.startMs !== undefined) next.startMs = clampAttachedAudioStartMs(patch.startMs);
+					if (patch.gain !== undefined) next.gain = clampAttachedAudioGain(patch.gain);
+					if (patch.muted !== undefined) {
+						if (patch.muted) next.muted = true;
+						else delete next.muted;
+					}
+					return next;
+				}),
+			);
+		},
+		[],
+	);
+
+	const handleRemoveAttachedAudio = useCallback((id: string) => {
+		setAttachedAudio((tracks) => tracks.filter((track) => track.id !== id));
+	}, []);
 
 	const {
 		isCleaningUp,
@@ -2259,6 +2337,12 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 						microphoneOffsetMs,
 						microphoneGain,
 						microphoneMuted,
+						attachedAudio: attachedAudio.map((track) => ({
+							url: toFileUrl(track.path),
+							offsetMs: track.startMs,
+							gain: track.gain,
+							muted: track.muted,
+						})),
 						width: exportWidth,
 						height: exportHeight,
 						frameRate: 60,
@@ -2386,6 +2470,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 			microphoneOffsetMs,
 			microphoneGain,
 			microphoneMuted,
+			attachedAudio,
 			wallpaper,
 			zoomRegions,
 			trimRegions,
@@ -2754,6 +2839,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 							microphoneOffsetMs={microphoneOffsetMs}
 							microphoneGain={microphoneGain}
 							microphoneMuted={microphoneMuted}
+							attachedAudio={originalExport ? undefined : attachedAudioPreview}
 							webcamLayoutPreset={webcamLayoutPreset}
 							webcamMaskShape={webcamMaskShape}
 							webcamMirrored={webcamMirrored}
@@ -2821,6 +2907,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 						...(recordingCursorCaptureMode === "editable-overlay" ? ["editable cursor"] : []),
 						...(webcamVideoPath ? ["webcam"] : []),
 						...(microphoneAudioPath ? ["microphone track"] : []),
+						...(attachedAudio.length ? ["attached audio"] : []),
 					]}
 					quality={exportQuality}
 					rate={gifFrameRate}
@@ -3143,6 +3230,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 													microphoneOffsetMs={microphoneOffsetMs}
 													microphoneGain={microphoneGain}
 													microphoneMuted={microphoneMuted}
+													attachedAudio={attachedAudioPreview}
 													webcamLayoutPreset={webcamLayoutPreset}
 													webcamMaskShape={webcamMaskShape}
 													webcamMirrored={webcamMirrored}
@@ -3498,6 +3586,10 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 									onReviewZooms={() => setShowZoomReview(true)}
 									onAutoSyncMicrophone={() => void autoSyncMicrophone()}
 									isSyncingMicrophone={isSyncingMicrophone}
+									attachedAudio={attachedAudioTimeline}
+									onAddAudio={() => void handleAddAudio()}
+									onAttachedAudioChange={handleAttachedAudioChange}
+									onRemoveAttachedAudio={handleRemoveAttachedAudio}
 									transcriptWords={transcript?.words}
 									onTranscribe={() => void transcribe()}
 									isTranscribing={isTranscribing}

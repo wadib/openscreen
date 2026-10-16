@@ -11,7 +11,7 @@ import { type AudioEnhancement, hasAudioEnhancement } from "@/lib/audio/audioEnh
 import { BackgroundLoadError } from "@/lib/wallpaper";
 import type { CursorRecordingData } from "@/native/contracts";
 import { getPlatform } from "@/utils/platformUtils";
-import { AudioProcessor } from "./audioEncoder";
+import { AudioProcessor, type ExportAudioLayer } from "./audioEncoder";
 import { CutCrossfader, crossfadeFrameCount } from "./cutCrossfade";
 import { emitExportDiagnostic } from "./exportDiagnostics";
 import { FrameRenderer, imagesMatch } from "./frameRenderer";
@@ -32,6 +32,8 @@ export interface VideoExporterConfig extends ExportConfig {
 	microphoneOffsetMs?: number;
 	microphoneGain?: number;
 	microphoneMuted?: boolean;
+	/** Sound files attached in the editor, mixed on the recording timeline. */
+	attachedAudio?: ExportAudioLayer[];
 	wallpaper: string;
 	zoomRegions: ZoomRegion[];
 	trimRegions?: TrimRegion[];
@@ -161,6 +163,8 @@ export function getSourceCopyFastPathBlockers(
 	}
 	if (config.webcamVideoUrl) blockers.push("webcam overlay is enabled");
 	if (config.microphoneAudioUrl) blockers.push("separate microphone track is enabled");
+	if (config.attachedAudio?.some((layer) => !layer.muted && layer.gain > 0))
+		blockers.push("attached audio is enabled");
 	if (hasAudioEnhancement(config.audioEnhancement)) blockers.push("audio enhancement is enabled");
 	if (hasActiveTimeRegions(config.trimRegions)) blockers.push("trim regions are present");
 	if (hasActiveSpeedRegions(config.speedRegions)) blockers.push("speed regions are present");
@@ -362,12 +366,16 @@ export class VideoExporter {
 
 			const sourceDemuxer = streamingDecoder.getDemuxer();
 			const hasMicrophoneTrack = Boolean(this.config.microphoneAudioUrl);
-			const audioExportCodec = hasMicrophoneTrack
-				? await AudioProcessor.selectSupportedExportCodec(48000, 2)
-				: videoInfo.hasAudio && sourceDemuxer
-					? await AudioProcessor.selectSupportedExportCodecForSource(sourceDemuxer)
-					: null;
-			if ((videoInfo.hasAudio || hasMicrophoneTrack) && !audioExportCodec) {
+			const hasAttachedAudio = Boolean(
+				this.config.attachedAudio?.some((layer) => !layer.muted && layer.gain > 0),
+			);
+			const audioExportCodec =
+				hasMicrophoneTrack || hasAttachedAudio
+					? await AudioProcessor.selectSupportedExportCodec(48000, 2)
+					: videoInfo.hasAudio && sourceDemuxer
+						? await AudioProcessor.selectSupportedExportCodecForSource(sourceDemuxer)
+						: null;
+			if ((videoInfo.hasAudio || hasMicrophoneTrack || hasAttachedAudio) && !audioExportCodec) {
 				console.warn("[VideoExporter] No supported audio export codec, exporting video-only.");
 			}
 			emitExportDiagnostic(
@@ -628,6 +636,7 @@ export class VideoExporter {
 						{
 							enhancement: this.config.audioEnhancement,
 							crossfadeSec: (this.config.crossfadeMs ?? 0) / 1000,
+							attachedAudio: this.config.attachedAudio,
 						},
 					);
 				}

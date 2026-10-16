@@ -8,6 +8,7 @@
 	"loadingVideo": "Carregando vídeo...",
 	"errors": {
 		"noVideoLoaded": "Nenhum vídeo carregado",
+		"attachAudioFailed": "Não foi possível anexar o arquivo de áudio",
 		"videoNotReady": "Vídeo não está pronto",
 		"unableToDetermineSourcePath": "Não foi possível determinar o caminho do vídeo de origem",
 		"failedToSaveGif": "Falha ao salvar GIF",

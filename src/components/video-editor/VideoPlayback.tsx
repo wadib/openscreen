@@ -71,6 +71,10 @@ import {
 	type ZoomFocus,
 	type ZoomRegion,
 } from "./types";
+import {
+	AttachedAudioPreview,
+	type AttachedAudioPreviewTrack,
+} from "./videoPlayback/AttachedAudioPreview";
 import { AUTO_FOLLOW_PARAMS, DEFAULT_FOCUS } from "./videoPlayback/constants";
 import { advanceFollowFocus } from "./videoPlayback/cursorFollowUtils";
 import {
@@ -103,6 +107,7 @@ interface VideoPlaybackProps {
 	microphoneOffsetMs?: number;
 	microphoneGain?: number;
 	microphoneMuted?: boolean;
+	attachedAudio?: AttachedAudioPreviewTrack[];
 	webcamLayoutPreset: WebcamLayoutPreset;
 	webcamMaskShape?: import("./types").WebcamMaskShape;
 	webcamMirrored?: boolean;
@@ -246,6 +251,7 @@ const VideoPlayback = forwardRef<VideoPlaybackRef, VideoPlaybackProps>(
 			microphoneOffsetMs = 0,
 			microphoneGain = 1,
 			microphoneMuted = false,
+			attachedAudio,
 			webcamLayoutPreset,
 			webcamMaskShape,
 			webcamMirrored = false,
@@ -2358,6 +2364,13 @@ const VideoPlayback = forwardRef<VideoPlaybackRef, VideoPlaybackProps>(
 				{supplementalAudioPath && (
 					<audio ref={supplementalAudioRef} src={supplementalAudioPath} preload="auto" />
 				)}
+				{attachedAudio?.map((track) => (
+					<AttachedAudioPreview
+						key={`${track.id}:${track.url}`}
+						track={track}
+						videoRef={videoRef}
+					/>
+				))}
 			</div>
 		);
 	},

@@ -9,6 +9,7 @@
 	"loadingEditor": "جارٍ تحميل المحرر...",
 	"errors": {
 		"noVideoLoaded": "لم يتم تحميل أي فيديو",
+		"attachAudioFailed": "تعذر إرفاق ملف الصوت",
 		"videoNotReady": "الفيديو غير جاهز",
 		"unableToDetermineSourcePath": "تعذر تحديد مسار الفيديو المصدر",
 		"failedToSaveGif": "فشل حفظ GIF",

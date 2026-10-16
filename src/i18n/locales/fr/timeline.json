@@ -5,6 +5,7 @@
 		"addTrim": "Ajouter une coupe (T)",
 		"addAnnotation": "Ajouter une annotation (A)",
 		"addSpeed": "Ajouter une vitesse (S)",
+		"addAudio": "Joindre un fichier audio",
 		"addBlur": "Ajouter un flou (B)"
 	},
 	"hints": {
@@ -58,10 +59,20 @@
 		"autoSync": "Auto",
 		"autoSyncHint": "Mesurer automatiquement le décalage du micro"
 	},
+	"attachedAudio": {
+		"mute": "Couper le son",
+		"unmute": "Rétablir le son",
+		"start": "Début",
+		"startHint": "Où le son commence dans l'enregistrement, en secondes",
+		"toPlayhead": "Commencer à la tête de lecture",
+		"level": "Niveau",
+		"remove": "Retirer le fichier audio"
+	},
 	"lanes": {
 		"zoom": "Zoom",
 		"transcript": "Transcription",
 		"microphone": "Micro",
+		"audio": "Audio",
 		"trim": "Coupe",
 		"annotation": "Texte",
 		"blur": "Flou",

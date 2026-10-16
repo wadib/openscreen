@@ -5,7 +5,8 @@
 		"addTrim": "Thêm Cắt (T)",
 		"addAnnotation": "Thêm Chú thích (A)",
 		"addBlur": "Thêm Làm mờ (B)",
-		"addSpeed": "Thêm Tốc độ (S)"
+		"addSpeed": "Thêm Tốc độ (S)",
+		"addAudio": "Đính kèm tệp âm thanh"
 	},
 	"hints": {
 		"pressZoom": "Nhấn Z để thêm thu phóng",
@@ -58,10 +59,20 @@
 		"autoSync": "Tự động",
 		"autoSyncHint": "Tự động đo độ lệch micrô"
 	},
+	"attachedAudio": {
+		"mute": "Tắt tiếng",
+		"unmute": "Bật tiếng",
+		"start": "Bắt đầu",
+		"startHint": "Vị trí âm thanh bắt đầu trong bản ghi, tính bằng giây",
+		"toPlayhead": "Bắt đầu tại đầu phát",
+		"level": "Mức",
+		"remove": "Xóa tệp âm thanh"
+	},
 	"lanes": {
 		"zoom": "Thu phóng",
 		"transcript": "Bản ghi lời",
 		"microphone": "Micrô",
+		"audio": "Âm thanh",
 		"trim": "Cắt",
 		"annotation": "Văn bản",
 		"blur": "Làm mờ",

@@ -7,6 +7,7 @@
 	},
 	"errors": {
 		"noVideoLoaded": "Aucune vidéo chargée",
+		"attachAudioFailed": "Impossible de joindre le fichier audio",
 		"videoNotReady": "Vidéo non prête",
 		"unableToDetermineSourcePath": "Impossible de déterminer le chemin de la vidéo source",
 		"failedToSaveGif": "Échec de l'enregistrement du GIF",

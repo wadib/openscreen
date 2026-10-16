@@ -5,7 +5,8 @@
 		"addTrim": "Aggiungi taglio (T)",
 		"addAnnotation": "Aggiungi annotazione (A)",
 		"addBlur": "Aggiungi sfocatura (B)",
-		"addSpeed": "Aggiungi velocità (S)"
+		"addSpeed": "Aggiungi velocità (S)",
+		"addAudio": "Allega file audio"
 	},
 	"hints": {
 		"pressZoom": "Premi Z per aggiungere zoom",
@@ -58,10 +59,20 @@
 		"autoSync": "Auto",
 		"autoSyncHint": "Misura automaticamente lo scostamento del microfono"
 	},
+	"attachedAudio": {
+		"mute": "Disattiva audio",
+		"unmute": "Riattiva audio",
+		"start": "Inizio",
+		"startHint": "Dove inizia l'audio nella registrazione, in secondi",
+		"toPlayhead": "Inizia dalla testina",
+		"level": "Livello",
+		"remove": "Rimuovi file audio"
+	},
 	"lanes": {
 		"zoom": "Zoom",
 		"transcript": "Trascrizione",
 		"microphone": "Microfono",
+		"audio": "Audio",
 		"trim": "Taglio",
 		"annotation": "Testo",
 		"blur": "Sfocatura",

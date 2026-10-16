@@ -5,7 +5,8 @@
 		"addTrim": "إضافة قص (T)",
 		"addAnnotation": "إضافة شرح (A)",
 		"addBlur": "إضافة تمويه (B)",
-		"addSpeed": "إضافة سرعة (S)"
+		"addSpeed": "إضافة سرعة (S)",
+		"addAudio": "إرفاق ملف صوت"
 	},
 	"hints": {
 		"pressZoom": "اضغط Z لإضافة تكبير",
@@ -58,10 +59,20 @@
 		"autoSync": "تلقائي",
 		"autoSyncHint": "قياس إزاحة الميكروفون تلقائيًا"
 	},
+	"attachedAudio": {
+		"mute": "كتم ملف الصوت",
+		"unmute": "إلغاء كتم ملف الصوت",
+		"start": "البداية",
+		"startHint": "موضع بدء الصوت في التسجيل بالثواني",
+		"toPlayhead": "البدء عند مؤشر التشغيل",
+		"level": "المستوى",
+		"remove": "إزالة ملف الصوت"
+	},
 	"lanes": {
 		"zoom": "تكبير",
 		"transcript": "النص",
 		"microphone": "الميكروفون",
+		"audio": "صوت",
 		"trim": "قص",
 		"annotation": "نص",
 		"blur": "تمويه",

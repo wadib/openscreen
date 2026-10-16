@@ -1,6 +1,7 @@
 {
 	"errors": {
 		"noVideoLoaded": "No hay video cargado",
+		"attachAudioFailed": "No se pudo adjuntar el archivo de audio",
 		"videoNotReady": "El video no está listo",
 		"unableToDetermineSourcePath": "No se pudo determinar la ruta del video de origen",
 		"failedToSaveGif": "Error al guardar el GIF",

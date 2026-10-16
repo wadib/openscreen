@@ -9,7 +9,8 @@
 		"addTrim": "Add Trim (T)",
 		"addAnnotation": "Add Annotation (A)",
 		"addBlur": "Add Blur (B)",
-		"addSpeed": "Add Speed (S)"
+		"addSpeed": "Add Speed (S)",
+		"addAudio": "Attach Sound File"
 	},
 	"hints": {
 		"pressZoom": "Press Z to add zoom",
@@ -62,10 +63,20 @@
 		"autoSync": "Auto",
 		"autoSyncHint": "Measure the microphone offset automatically"
 	},
+	"attachedAudio": {
+		"mute": "Mute sound file",
+		"unmute": "Unmute sound file",
+		"start": "Start",
+		"startHint": "Where the sound starts on the recording, in seconds",
+		"toPlayhead": "Start at the playhead",
+		"level": "Level",
+		"remove": "Remove sound file"
+	},
 	"lanes": {
 		"zoom": "Zoom",
 		"transcript": "Transcript",
 		"microphone": "Mic",
+		"audio": "Audio",
 		"trim": "Trim",
 		"annotation": "Text",
 		"blur": "Blur",

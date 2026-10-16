@@ -5,6 +5,7 @@
 		"addTrim": "Kırpma Ekle (T)",
 		"addAnnotation": "Açıklama Ekle (A)",
 		"addSpeed": "Hız Ekle (S)",
+		"addAudio": "Ses Dosyası Ekle",
 		"addBlur": "Bulanık ekle (B)"
 	},
 	"hints": {
@@ -58,10 +59,20 @@
 		"autoSync": "Otomatik",
 		"autoSyncHint": "Mikrofon kaymasını otomatik ölç"
 	},
+	"attachedAudio": {
+		"mute": "Sesi kapat",
+		"unmute": "Sesi aç",
+		"start": "Başlangıç",
+		"startHint": "Sesin kayıtta başladığı yer, saniye cinsinden",
+		"toPlayhead": "Oynatma imlecinde başlat",
+		"level": "Seviye",
+		"remove": "Ses dosyasını kaldır"
+	},
 	"lanes": {
 		"zoom": "Yakınlaştırma",
 		"transcript": "Döküm",
 		"microphone": "Mikrofon",
+		"audio": "Ses",
 		"trim": "Kırpma",
 		"annotation": "Metin",
 		"blur": "Bulanıklık",
