@@ -69,3 +69,6 @@ result-*
 
 # Generated original Blurry companion, runtime and corresponding source.
 /electron/native/blurry/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
