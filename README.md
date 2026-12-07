@@ -165,6 +165,10 @@ Everything in the editor and export is the same on macOS, Windows, and Linux: zo
   - **Windows**: works out of the box.
   - **Linux**: needs PipeWire (default on Ubuntu 22.04+, Fedora 34+). Older PulseAudio-only setups may not capture system audio (mic should still work).
 
+### Run from source on Windows
+
+Double-click `start-app.bat` in the repo root. It checks for Node.js 22 or newer, installs dependencies with `npm ci` when `package-lock.json` has changed, and starts the dev build (Vite on port 8242 plus the Electron window). Keep its console window open; closing it stops Openscreen. If Openscreen is already running from the launcher, it says so and exits instead of starting a second copy.
+
 ---
 
 ## License
