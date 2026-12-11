@@ -80,6 +80,10 @@
 		"allowMessage": "Este proyecto usa vídeos que están fuera de su carpeta y de tu carpeta de grabaciones.",
 		"allowDetail": "Permítelo solo si confías en el proyecto.",
 		"allow": "Permitir",
+		"allowFolder": "Permitir siempre una carpeta…",
+		"pickFolder": "Elige una carpeta cuyos vídeos se permitirán siempre",
+		"folderUnsuitable": "Elige una carpeta que contenga estos vídeos. No se puede usar una unidad completa.",
+		"folderNotSaved": "No se pudo recordar la carpeta. Estos vídeos se permiten hasta que cierres la aplicación.",
 		"missing": "No se encontró el vídeo de este proyecto: {{path}}"
 	}
 }

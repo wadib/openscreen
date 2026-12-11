@@ -80,6 +80,10 @@
 		"allowMessage": "Dự án này dùng video nằm ngoài thư mục của nó và thư mục bản ghi của bạn.",
 		"allowDetail": "Chỉ cho phép nếu bạn tin tưởng dự án.",
 		"allow": "Cho phép",
+		"allowFolder": "Luôn cho phép một thư mục…",
+		"pickFolder": "Chọn thư mục luôn được phép dùng video",
+		"folderUnsuitable": "Hãy chọn thư mục chứa các video này. Không thể dùng toàn bộ ổ đĩa.",
+		"folderNotSaved": "Không thể ghi nhớ thư mục. Các video này được phép cho đến khi bạn đóng ứng dụng.",
 		"missing": "Không tìm thấy video của dự án này: {{path}}"
 	}
 }

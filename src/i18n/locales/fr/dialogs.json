@@ -80,6 +80,10 @@
 		"allowMessage": "Ce projet utilise des vidéos situées hors de son dossier et de votre dossier d’enregistrements.",
 		"allowDetail": "N’autorisez que si vous faites confiance à ce projet.",
 		"allow": "Autoriser",
+		"allowFolder": "Toujours autoriser un dossier…",
+		"pickFolder": "Choisissez un dossier dont les vidéos seront toujours autorisées",
+		"folderUnsuitable": "Choisissez un dossier contenant ces vidéos. Un lecteur entier ne peut pas être utilisé.",
+		"folderNotSaved": "Le dossier n’a pas pu être mémorisé. Ces vidéos sont autorisées jusqu’à la fermeture de l’application.",
 		"missing": "La vidéo de ce projet est introuvable : {{path}}"
 	}
 }

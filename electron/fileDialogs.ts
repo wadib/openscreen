@@ -37,14 +37,13 @@ async function showOne<O, T>(
 	}
 }
 
-/** Ask a yes/no question in front of the app; `accept` is the button index that means yes. */
-export async function showConfirm(
+/** Show a message in front of the app. Returns the pressed button, or null if it was not shown. */
+export async function showMessage(
 	owner: BrowserWindow | null,
 	options: MessageBoxOptions,
-	accept: number,
-): Promise<boolean> {
-	if (owner?.isDestroyed()) return false;
-	const answer = await showOne<MessageBoxOptions, number | null>(
+): Promise<number | null> {
+	if (owner?.isDestroyed()) return null;
+	return showOne<MessageBoxOptions, number | null>(
 		owner,
 		options,
 		async (window, ready) =>
@@ -52,7 +51,6 @@ export async function showConfirm(
 				.response,
 		null,
 	);
-	return answer === accept;
 }
 
 export function showOpenPicker(
