@@ -1,9 +1,10 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
-import { app, BrowserWindow, dialog, ipcMain, type WebContents } from "electron";
+import { app, BrowserWindow, ipcMain, type WebContents } from "electron";
 import { type BatchExportEvent, parseEventLine } from "./batchExportEvents";
 import { type CliExportQuality, parseCliExportArgs, resolveCliExportJobs } from "./cliExport";
+import { showOpenPicker } from "./fileDialogs";
 
 /**
  * In-app Batch export: runs the command-line exporter (`--export-dir`) as a separate,
@@ -70,15 +71,11 @@ function send(sender: WebContents, event: BatchExportUiEvent) {
 
 export function registerBatchExportHandlers() {
 	ipcMain.handle("batch-export-pick-folder", async (event, title: string, defaultPath?: string) => {
-		const window = BrowserWindow.fromWebContents(event.sender) ?? undefined;
-		const options: Electron.OpenDialogOptions = {
+		const result = await showOpenPicker(BrowserWindow.fromWebContents(event.sender), {
 			title,
 			defaultPath,
 			properties: ["openDirectory", "createDirectory"],
-		};
-		const result = window
-			? await dialog.showOpenDialog(window, options)
-			: await dialog.showOpenDialog(options);
+		});
 		return result.canceled ? null : (result.filePaths[0] ?? null);
 	});
 

@@ -1821,7 +1821,7 @@ export function registerIpcHandlers(
 	});
 	ipcMain.handle("choose-recording-editor", async (event) => {
 		if (!isSettingsWindow(event.sender.id)) throw new Error("Settings window required");
-		const selected = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender)!, {
+		const selected = await showOpenPicker(BrowserWindow.fromWebContents(event.sender), {
 			title: "Choose video editor",
 			properties: ["openFile"],
 			...(process.platform === "win32"
