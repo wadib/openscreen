@@ -35,6 +35,20 @@ describe("checkProjectMediaAccess", () => {
 		expect(await check([inside, outside], false).result).toEqual({ status: "denied" });
 	});
 
+	it("approves nothing if a file disappears while asking", async () => {
+		const removed = path.join(dir, "removed.mp4");
+		fs.writeFileSync(removed, "");
+		const result = await checkProjectMediaAccess(
+			[removed],
+			() => false,
+			async () => {
+				fs.rmSync(removed);
+				return true;
+			},
+		);
+		expect(result).toEqual({ status: "missing", files: [removed] });
+	});
+
 	it("reports missing files and folders without asking", async () => {
 		const { confirm, result } = check([outside, gone, dir]);
 		expect(await result).toEqual({ status: "missing", files: [gone, dir] });

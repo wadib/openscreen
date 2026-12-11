@@ -3442,7 +3442,14 @@ export function registerIpcHandlers(
 		return loadProjectFile(projectFolder);
 	});
 
+	// One load at a time, from the picker until the project's videos are approved.
+	let loadingProject = false;
+
 	async function loadProjectFile(projectFolder?: string): Promise<ProjectFileResult> {
+		if (loadingProject) {
+			return { success: false, canceled: true, message: "Open project canceled" };
+		}
+		loadingProject = true;
 		try {
 			const owner = getMainWindow();
 			const result = await showOpenPicker(owner, async () => {
@@ -3499,11 +3506,14 @@ export function registerIpcHandlers(
 			};
 		} catch (error) {
 			console.error("Failed to load project file:", error);
+			const reason = error instanceof Error ? error.message : String(error);
 			return {
 				success: false,
-				message: "Failed to load project file",
+				message: `Failed to load project file: ${reason}`,
 				error: String(error),
 			};
+		} finally {
+			loadingProject = false;
 		}
 	}
 

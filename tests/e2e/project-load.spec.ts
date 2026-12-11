@@ -22,6 +22,8 @@ test("the start screen explains a failed load and asks before using videos elsew
 		return file;
 	};
 	const missing = write("missing.openscreen", path.join(elsewhere, "gone.mp4"));
+	const broken = path.join(projects, "broken.openscreen");
+	fs.writeFileSync(broken, "{");
 	const outside = write("outside.openscreen", video);
 
 	const app = await electron.launch({
@@ -65,6 +67,11 @@ test("the start screen explains a failed load and asks before using videos elsew
 		await load.click();
 		await expect(editor.getByText("gone.mp4")).toBeVisible({ timeout: 10_000 });
 		expect(await asked()).toBeNull();
+		await editor.getByRole("button", { name: "Close" }).last().click();
+
+		await answer(broken, 1);
+		await load.click();
+		await expect(editor.getByText("Failed to load project file:")).toContainText("JSON");
 		await editor.getByRole("button", { name: "Close" }).last().click();
 
 		await answer(outside, 0);
