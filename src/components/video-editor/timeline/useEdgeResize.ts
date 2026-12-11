@@ -25,6 +25,8 @@ export const EdgeResizeContext = createContext<EdgeResizeContextValue>({
 
 /** A press that moves less than this is a click, not a resize. */
 const CLICK_TOLERANCE_PX = 3;
+/** Larger when the real edge is off screen, as a slip would pull it all the way in. */
+const OFFSCREEN_TOLERANCE_PX = 10;
 /** Pulling a handle this close to the side of the timeline scrolls it. */
 const PAN_ZONE_PX = 20;
 /** Visible widths scrolled per second while a handle is held at the side. */
@@ -37,7 +39,11 @@ interface ActiveResize {
 	x: number;
 	/** Time between the pointer and the edge it grabbed, kept for the whole drag. */
 	grabOffsetMs: number;
+	tolerancePx: number;
 	moved: boolean;
+	/** The edge cannot follow the pointer any further. */
+	pinned: boolean;
+	original: Span;
 	live: Span;
 }
 
@@ -72,6 +78,7 @@ export function useEdgeResize(id: string, span: Span) {
 		const now = latest.current;
 		const value = now.timeline.getValueFromScreenX(active.x) + active.grabOffsetMs;
 		const next = resizeSpan(now.span, active.edge, value, now.minItemDurationMs, now.totalMs);
+		active.pinned = next[active.edge] !== value;
 		if (next.start === active.live.start && next.end === active.live.end) return;
 		active.live = next;
 		setLiveSpan(next);
@@ -99,7 +106,7 @@ export function useEdgeResize(id: string, span: Span) {
 				let side = 0;
 				if (active.x >= right - PAN_ZONE_PX && active.x > active.startX) side = 1;
 				else if (active.x <= left + PAN_ZONE_PX && active.x < active.startX) side = -1;
-				if (side !== 0) {
+				if (side !== 0 && !active.pinned) {
 					const visibleMs = tl.range.end - tl.range.start;
 					pan((rtl ? -side : side) * visibleMs * PAN_SPEED * (elapsedMs / 1000));
 				}
@@ -118,7 +125,9 @@ export function useEdgeResize(id: string, span: Span) {
 		setIsResizing(false);
 		setLiveSpan(null);
 		// A null span clears the resize guides without changing anything.
-		if (active.moved) timeline.onResizeEnd(eventFor(active, commit ? active.live : null));
+		const { live, original } = active;
+		const changed = live.start !== original.start || live.end !== original.end;
+		if (active.moved) timeline.onResizeEnd(eventFor(active, commit && changed ? live : null));
 	};
 
 	const handleProps = (edge: ResizeEdge) => ({
@@ -134,7 +143,10 @@ export function useEdgeResize(id: string, span: Span) {
 				startX: event.clientX,
 				x: event.clientX,
 				grabOffsetMs: visibleEdge - timeline.getValueFromScreenX(event.clientX),
+				tolerancePx: visibleEdge === span[edge] ? CLICK_TOLERANCE_PX : OFFSCREEN_TOLERANCE_PX,
 				moved: false,
+				pinned: false,
+				original: span,
 				live: span,
 			};
 			setIsResizing(true);
@@ -143,7 +155,7 @@ export function useEdgeResize(id: string, span: Span) {
 			const active = activeRef.current;
 			if (!active || active.pointerId !== event.pointerId) return;
 			active.x = event.clientX;
-			if (Math.abs(active.x - active.startX) >= CLICK_TOLERANCE_PX) active.moved = true;
+			if (Math.abs(active.x - active.startX) >= active.tolerancePx) active.moved = true;
 			update();
 		},
 		onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {

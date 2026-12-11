@@ -158,6 +158,26 @@ describe("resizing at the edges of the timeline", () => {
 		expect(commits).toBe(0);
 	});
 
+	it("ignores a small slip on the handle of an off-screen edge", async () => {
+		const { right, y } = await setup({ start: 0, end: TOTAL }, true);
+		await drag({ x: right - 4, y }, right - 10);
+		expect(commits).toBe(0);
+	});
+
+	it("does not commit a resize that changes nothing", async () => {
+		const { right, y } = await setup({ start: 1_000_000, end: TOTAL }, false);
+		await drag({ x: right - 4, y }, right + 40);
+		expect(commits).toBe(0);
+	});
+
+	it("stops scrolling once the handle is pulled past the other end of the block", async () => {
+		const { item, left, y } = await setup({ start: 1_700_000, end: 1_850_000 }, true);
+		const before = item.getBoundingClientRect();
+		await drag({ x: before.right - 4, y }, left + 2, 800);
+		await waitFor(() => expect(commits).toBe(1));
+		expect(Math.abs(item.getBoundingClientRect().left - before.left)).toBeLessThan(2);
+	});
+
 	it("keeps the other edge in place when pulled past the end or start of the video", async () => {
 		const { item, left, right, y } = await setup({ start: 1_000_000, end: 2_000_000 }, false);
 		await drag({ x: item.getBoundingClientRect().right - 4, y }, right + 60);
