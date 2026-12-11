@@ -1,7 +1,7 @@
 {
 	"name": "openscreen",
 	"private": true,
-	"version": "1.10.40",
+	"version": "1.10.41",
 	"description": "Screen recorder and video editor for product demos",
 	"homepage": "https://github.com/wadib/openscreen",
 	"type": "module",

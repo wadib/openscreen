@@ -231,5 +231,13 @@
 		"highpass": "Loại tiếng ù trầm",
 		"smoothCuts": "Cắt mượt (chuyển mờ)",
 		"hardCut": "Tắt"
+	},
+	"exportTarget": {
+		"title": "Xuất trên",
+		"auto": "Tự động",
+		"local": "PC này",
+		"remote": "PC khác",
+		"hostPlaceholder": "Tên SSH của PC khác",
+		"hostHint": "Tên máy Linux truy cập được qua SSH và cài cùng phiên bản Openscreen. Để trống để luôn xuất tại đây."
 	}
 }

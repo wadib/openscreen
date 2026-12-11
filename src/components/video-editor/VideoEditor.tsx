@@ -60,6 +60,7 @@ import {
 	clampAttachedAudioStartMs,
 	type ProjectMedia,
 } from "@/lib/recordingSession";
+import { type ExportTarget, loadAnnotationFonts, remoteExportBlocker } from "@/lib/remoteExport";
 import { matchesShortcut } from "@/lib/shortcuts";
 import type { ProjectTranscript } from "@/lib/transcript/transcript";
 import {
@@ -77,6 +78,8 @@ import {
 	getNativeAspectRatioValue,
 	isPortraitAspectRatio,
 } from "@/utils/aspectRatioUtils";
+import type { RemoteExportProgress } from "../../../electron/remoteExport";
+import type { RenderSettings } from "../../../electron/renderSettings";
 import { BatchExportDialog } from "./BatchExportDialog";
 import { CleanupDialog } from "./CleanupDialog";
 import { DirectExportControls } from "./DirectExportControls";
@@ -278,6 +281,11 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 	const [audioEnhancement, setAudioEnhancement] = useState<AudioEnhancement>(NO_AUDIO_ENHANCEMENT);
 	const [transcript, setTranscript] = useState<ProjectTranscript | null>(null);
 	const [cutCrossfadeMs, setCutCrossfadeMs] = useState<number>(DEFAULT_CUT_CROSSFADE_MS);
+	const [exportTarget, setExportTarget] = useState<ExportTarget>(
+		() => loadUserPreferences().exportTarget,
+	);
+	const [exportHost, setExportHost] = useState(() => loadUserPreferences().exportHost);
+	const [remoteExportStatus, setRemoteExportStatus] = useState<string | null>(null);
 	const [originalExport, setOriginalExport] = useState(false);
 	const [gifFrameRate, setGifFrameRate] = useState<GifFrameRate>(DEFAULT_GIF_SETTINGS.frameRate);
 	const [gifLoop, setGifLoop] = useState(DEFAULT_GIF_SETTINGS.loop);
@@ -300,10 +308,16 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 	>(null);
 	const playerContainerRef = useRef<HTMLDivElement | null>(null);
 	const cursorTelemetrySourcePath = videoSourcePath ?? (videoPath ? fromFileUrl(videoPath) : null);
-	const { samples: cursorTelemetry, error: cursorTelemetryError } =
-		useCursorTelemetry(cursorTelemetrySourcePath);
-	const { data: cursorRecordingData, error: cursorRecordingDataError } =
-		useCursorRecordingData(cursorTelemetrySourcePath);
+	const {
+		samples: cursorTelemetry,
+		loading: cursorTelemetryLoading,
+		error: cursorTelemetryError,
+	} = useCursorTelemetry(cursorTelemetrySourcePath);
+	const {
+		data: cursorRecordingData,
+		loading: cursorRecordingDataLoading,
+		error: cursorRecordingDataError,
+	} = useCursorRecordingData(cursorTelemetrySourcePath);
 	const cursorClickTimestamps = useMemo<number[]>(() => {
 		const recordingClicks =
 			cursorRecordingData?.samples
@@ -2161,11 +2175,86 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 		}
 	}, [unsavedExport, handleExportSaved]);
 
+	/**
+	 * Render the export on the other computer. True when that settled it (saved, canceled, or
+	 * failed with no fallback wanted); false to export on this computer instead.
+	 */
+	const exportRemotely = useCallback(
+		async (targetPath: string, quality: ExportQuality, renderSettings: RenderSettings) => {
+			const api = window.electronAPI;
+			if (!api?.remoteExportRun || !currentProjectSnapshot) return false;
+			const fail = (reason: string, detail?: string) => {
+				const description = detail ? `${reason} (${detail})` : reason;
+				if (exportTarget === "auto") {
+					toast.info(t("remoteExport.fellBack", { host: exportHost }), { description });
+					return false;
+				}
+				setExportError(description);
+				toast.error(t("remoteExport.failed", { host: exportHost }), { description });
+				return true;
+			};
+			const blocker = remoteExportBlocker({ wallpaper, annotationRegions });
+			if (blocker) return fail(t(`remoteExport.${blocker}`));
+
+			const showProgress = (progress: RemoteExportProgress) => {
+				setRemoteExportStatus(t(`remoteExport.${progress.phase}`, { host: exportHost }));
+				setExportProgress({
+					currentFrame: 0,
+					totalFrames: 0,
+					percentage: progress.percentage,
+					estimatedTimeRemaining: 0,
+				});
+			};
+			showProgress({ phase: "connecting", percentage: 0 });
+			const stopListening = api.onRemoteExportProgress?.(showProgress);
+			exporterRef.current = {
+				cancel: () => void api.remoteExportCancel?.(),
+			} as unknown as VideoExporter;
+			try {
+				const result = await api.remoteExportRun({
+					host: exportHost,
+					requireAcPower: exportTarget === "auto",
+					project: JSON.parse(currentProjectSnapshot),
+					renderSettings,
+					quality,
+					targetPath,
+				});
+				if (result.status === "canceled") return true;
+				if (result.status === "done") {
+					setUnsavedExport(null);
+					handleExportSaved("Video", result.path);
+					return true;
+				}
+				const reason = result.reason === "failed" ? "interrupted" : result.reason;
+				return fail(t(`remoteExport.${reason}`), result.detail);
+			} catch (error) {
+				return fail(
+					t("remoteExport.interrupted"),
+					error instanceof Error ? error.message : String(error),
+				);
+			} finally {
+				stopListening?.();
+				setRemoteExportStatus(null);
+				setExportProgress(null);
+			}
+		},
+		[
+			annotationRegions,
+			currentProjectSnapshot,
+			exportHost,
+			exportTarget,
+			handleExportSaved,
+			t,
+			wallpaper,
+		],
+	);
+
 	const handleExport = useCallback(
 		async (
 			settings: ExportSettings,
 			agentTarget?: string,
 			agentKind: "studio" | "cli" = "studio",
+			renderSettings?: RenderSettings,
 		) => {
 			if (!videoPath) {
 				if (agentTarget) throw new Error("No video loaded");
@@ -2228,8 +2317,29 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 				// Preview container dimensions, used for scaling.
 				const playbackRef = videoPlaybackRef.current;
 				const containerElement = playbackRef?.containerRef?.current;
-				const previewWidth = containerElement?.clientWidth || DEFAULT_SOURCE_DIMENSIONS.width;
-				const previewHeight = containerElement?.clientHeight || DEFAULT_SOURCE_DIMENSIONS.height;
+				const render: RenderSettings = renderSettings ?? {
+					cursorScale: effectiveShowCursor ? cursorSize : 0,
+					cursorSmoothing,
+					cursorMotionBlur,
+					cursorClickBounce,
+					cursorClipToBounds,
+					previewWidth: containerElement?.clientWidth || DEFAULT_SOURCE_DIMENSIONS.width,
+					previewHeight: containerElement?.clientHeight || DEFAULT_SOURCE_DIMENSIONS.height,
+				};
+				const { previewWidth, previewHeight } = render;
+				// Rendering for another computer: its fonts must be the ones used there.
+				if (renderSettings) await loadAnnotationFonts(annotationRegions);
+
+				if (
+					!agentTarget &&
+					settings.format === "mp4" &&
+					exportTarget !== "local" &&
+					exportHost &&
+					(await exportRemotely(targetPath, settings.quality || exportQuality, render))
+				) {
+					if (wasPlaying) videoPlaybackRef.current?.play();
+					return;
+				}
 
 				if (settings.format === "gif" && settings.gifConfig) {
 					// GIF Export
@@ -2255,11 +2365,11 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 						videoPadding: padding,
 						cropRegion,
 						cursorRecordingData,
-						cursorScale: effectiveShowCursor ? cursorSize : 0,
-						cursorSmoothing,
-						cursorMotionBlur,
-						cursorClickBounce,
-						cursorClipToBounds,
+						cursorScale: render.cursorScale,
+						cursorSmoothing: render.cursorSmoothing,
+						cursorMotionBlur: render.cursorMotionBlur,
+						cursorClickBounce: render.cursorClickBounce,
+						cursorClipToBounds: render.cursorClipToBounds,
 						cursorTheme,
 						annotationRegions,
 						webcamLayoutPreset,
@@ -2360,11 +2470,11 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 						padding,
 						cropRegion,
 						cursorRecordingData,
-						cursorScale: effectiveShowCursor ? cursorSize : 0,
-						cursorSmoothing,
-						cursorMotionBlur,
-						cursorClickBounce,
-						cursorClipToBounds,
+						cursorScale: render.cursorScale,
+						cursorSmoothing: render.cursorSmoothing,
+						cursorMotionBlur: render.cursorMotionBlur,
+						cursorClickBounce: render.cursorClickBounce,
+						cursorClipToBounds: render.cursorClipToBounds,
 						cursorTheme,
 						annotationRegions,
 						webcamLayoutPreset,
@@ -2504,6 +2614,9 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 			cursorClickBounce,
 			cursorClipToBounds,
 			cursorTheme,
+			exportHost,
+			exportRemotely,
+			exportTarget,
 			t,
 		],
 	);
@@ -2574,7 +2687,12 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 	useCliExport({
 		applyProject: applyLoadedProject,
 		video: () => videoPlaybackRef.current?.video,
-		exportTo: (path, quality) => handleExport({ format: "mp4", quality }, path, "cli"),
+		cursorReady: () =>
+			!cursorTelemetryLoading &&
+			!cursorRecordingDataLoading &&
+			Boolean(cursorRecordingData || cursorRecordingDataError),
+		exportTo: (path, quality, renderSettings) =>
+			handleExport({ format: "mp4", quality }, path, "cli", renderSettings),
 		exportProgress,
 	});
 
@@ -3406,6 +3524,16 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 										onAudioEnhancementChange={setAudioEnhancement}
 										cutCrossfadeMs={cutCrossfadeMs}
 										onCutCrossfadeMsChange={setCutCrossfadeMs}
+										exportTarget={exportTarget}
+										onExportTargetChange={(target) => {
+											setExportTarget(target);
+											saveUserPreferences({ exportTarget: target });
+										}}
+										exportHost={exportHost}
+										onExportHostChange={(host) => {
+											setExportHost(host);
+											saveUserPreferences({ exportHost: host });
+										}}
 										exportFormat={exportFormat}
 										onExportFormatChange={setExportFormat}
 										gifFrameRate={gifFrameRate}
@@ -3644,6 +3772,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 				error={exportError}
 				onCancel={handleCancelExport}
 				exportFormat={exportFormat}
+				statusMessage={remoteExportStatus ?? undefined}
 				exportedFilePath={exportedFilePath || undefined}
 				onShowInFolder={
 					exportedFilePath ? () => void handleShowExportedFile(exportedFilePath) : undefined

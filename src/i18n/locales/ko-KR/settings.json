@@ -240,5 +240,13 @@
 		"highpass": "저음 울림 제거",
 		"smoothCuts": "부드러운 컷(크로스페이드)",
 		"hardCut": "끔"
+	},
+	"exportTarget": {
+		"title": "내보내기 위치",
+		"auto": "자동",
+		"local": "이 PC",
+		"remote": "다른 PC",
+		"hostPlaceholder": "다른 PC의 SSH 이름",
+		"hostHint": "SSH로 연결할 수 있고 같은 버전의 Openscreen이 설치된 Linux 컴퓨터의 이름. 비워 두면 항상 이 PC에서 내보냅니다."
 	}
 }

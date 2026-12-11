@@ -50,6 +50,13 @@ interface Window {
 		onBatchExportEvent?: (
 			callback: (event: import("./batchExport").BatchExportUiEvent) => void,
 		) => () => void;
+		remoteExportRun?: (
+			request: import("./remoteExport").RemoteExportRequest,
+		) => Promise<import("./remoteExport").RemoteExportResult>;
+		remoteExportCancel?: () => Promise<boolean>;
+		onRemoteExportProgress?: (
+			callback: (progress: import("./remoteExport").RemoteExportProgress) => void,
+		) => () => void;
 		invokeNativeBridge: <TData = unknown>(
 			request: import("../src/native/contracts").NativeBridgeRequest,
 		) => Promise<import("../src/native/contracts").NativeBridgeResponse<TData>>;

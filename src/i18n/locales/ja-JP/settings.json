@@ -240,5 +240,13 @@
 		"highpass": "低音のノイズを除去",
 		"smoothCuts": "なめらかなカット（クロスフェード）",
 		"hardCut": "オフ"
+	},
+	"exportTarget": {
+		"title": "書き出し先",
+		"auto": "自動",
+		"local": "この PC",
+		"remote": "別の PC",
+		"hostPlaceholder": "別の PC の SSH 名",
+		"hostHint": "SSH で接続でき、同じバージョンの Openscreen が入っている Linux コンピューターの名前。空欄なら常にこの PC で書き出します。"
 	}
 }

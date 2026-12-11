@@ -164,5 +164,20 @@
 		"cancel": "停止",
 		"start": "{{count}} 件を書き出す",
 		"newBatch": "新しい一括書き出し"
+	},
+	"remoteExport": {
+		"connecting": "{{host}} に接続中...",
+		"uploading": "録画を {{host}} に送信中...",
+		"rendering": "{{host}} でレンダリング中...",
+		"downloading": "{{host}} から動画をコピー中...",
+		"fellBack": "{{host}} ではなくこの PC で書き出します",
+		"failed": "{{host}} での書き出しに失敗しました",
+		"font": "このプロジェクトには、別の PC で表示が変わる可能性のあるフォントや文字が使われています。",
+		"wallpaper": "このプロジェクトの背景はこの PC 上のファイルです。",
+		"offline": "接続できませんでした。",
+		"onBattery": "バッテリーで動作しています。",
+		"versionMismatch": "Openscreen のバージョンが異なります。",
+		"notReady": "準備ができていません。",
+		"interrupted": "書き出しが完了しませんでした。"
 	}
 }

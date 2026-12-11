@@ -242,5 +242,13 @@
 		"highpass": "Remove low rumble",
 		"smoothCuts": "Smooth cuts (crossfade)",
 		"hardCut": "Off"
+	},
+	"exportTarget": {
+		"title": "Export on",
+		"auto": "Auto",
+		"local": "This PC",
+		"remote": "Other PC",
+		"hostPlaceholder": "Other PC's SSH name",
+		"hostHint": "Name of a Linux computer you can reach over SSH, with the same Openscreen version installed. Leave empty to always export here."
 	}
 }

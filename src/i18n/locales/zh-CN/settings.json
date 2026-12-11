@@ -231,5 +231,13 @@
 		"highpass": "去除低频隆隆声",
 		"smoothCuts": "平滑剪切（交叉淡化）",
 		"hardCut": "关闭"
+	},
+	"exportTarget": {
+		"title": "导出位置",
+		"auto": "自动",
+		"local": "本机",
+		"remote": "另一台电脑",
+		"hostPlaceholder": "另一台电脑的 SSH 名称",
+		"hostHint": "可通过 SSH 访问且安装了相同版本 Openscreen 的 Linux 电脑名称。留空则始终在本机导出。"
 	}
 }

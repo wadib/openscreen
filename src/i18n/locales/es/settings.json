@@ -240,5 +240,13 @@
 		"highpass": "Eliminar zumbido grave",
 		"smoothCuts": "Cortes suaves (fundido)",
 		"hardCut": "No"
+	},
+	"exportTarget": {
+		"title": "Exportar en",
+		"auto": "Auto",
+		"local": "Este PC",
+		"remote": "Otro PC",
+		"hostPlaceholder": "Nombre SSH del otro PC",
+		"hostHint": "Nombre de un equipo Linux accesible por SSH con la misma versión de Openscreen. Déjalo vacío para exportar siempre aquí."
 	}
 }

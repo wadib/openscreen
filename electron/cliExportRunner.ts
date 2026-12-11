@@ -9,12 +9,14 @@ import {
 	CliUsageError,
 	resolveCliExportJobs,
 } from "./cliExport";
+import { type RenderSettings, readRenderSettings } from "./renderSettings";
 
 export interface CliExportJobMessage {
 	id: string;
 	project: string;
 	output: string;
 	quality: CliExportQuality;
+	renderSettings?: RenderSettings;
 }
 
 export interface CliExportResultMessage {
@@ -108,7 +110,9 @@ export async function runCliExport(
 ): Promise<number> {
 	jsonProgress = request.progressJson;
 	let resolved: Awaited<ReturnType<typeof resolveCliExportJobs>>;
+	let renderSettings: RenderSettings | undefined;
 	try {
+		if (request.renderSettings) renderSettings = await readRenderSettings(request.renderSettings);
 		resolved = await resolveCliExportJobs(request);
 	} catch (error) {
 		emit({ type: "error", message: error instanceof Error ? error.message : String(error) });
@@ -118,6 +122,7 @@ export async function runCliExport(
 		type: "start",
 		total: resolved.jobs.length,
 		skipped: resolved.skipped.map((job) => job.output),
+		...(renderSettings ? { renderSettings: true } : {}),
 	});
 	if (resolved.jobs.length === 0) return 0;
 
@@ -151,7 +156,7 @@ export async function runCliExport(
 		}
 		const result = await runJob(
 			window,
-			{ id: randomUUID(), ...job, quality: request.quality },
+			{ id: randomUUID(), ...job, quality: request.quality, renderSettings },
 			index,
 		);
 		if (!result.success) failures++;

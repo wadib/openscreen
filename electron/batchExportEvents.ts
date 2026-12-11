@@ -4,7 +4,13 @@
  */
 
 export type BatchExportEvent =
-	| { type: "start"; total: number; skipped: string[] }
+	| {
+			type: "start";
+			total: number;
+			skipped: string[];
+			/** Set when --render-settings was read and will be applied. */
+			renderSettings?: boolean;
+	  }
 	| { type: "job"; index: number; total: number; project: string; output: string }
 	| { type: "progress"; index: number; percentage: number }
 	| { type: "diagnostic"; index: number; message: string }

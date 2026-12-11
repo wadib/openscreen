@@ -232,5 +232,13 @@
 		"highpass": "去除低頻隆隆聲",
 		"smoothCuts": "平滑剪接（交叉淡化）",
 		"hardCut": "關閉"
+	},
+	"exportTarget": {
+		"title": "匯出位置",
+		"auto": "自動",
+		"local": "這台電腦",
+		"remote": "另一台電腦",
+		"hostPlaceholder": "另一台電腦的 SSH 名稱",
+		"hostHint": "可透過 SSH 連線且安裝相同版本 Openscreen 的 Linux 電腦名稱。留空則一律在這台電腦匯出。"
 	}
 }

@@ -3,6 +3,7 @@ import {
 	DEFAULT_EXPORT_SETTINGS,
 } from "@/components/video-editor/editorDefaults";
 import type { ExportFormat, ExportQuality } from "@/lib/exporter";
+import type { ExportTarget } from "@/lib/remoteExport";
 import type { AspectRatio } from "@/utils/aspectRatioUtils";
 
 const PREFS_KEY = "openscreen_user_preferences";
@@ -33,6 +34,10 @@ export interface UserPreferences {
 	projectFolder: string | null;
 	/** Recording HUD control layout */
 	trayLayout: "horizontal" | "vertical";
+	/** Which computer renders MP4 exports */
+	exportTarget: ExportTarget;
+	/** SSH name of the computer that can render exports; empty turns the feature off */
+	exportHost: string;
 }
 
 export const DEFAULT_PREFS: UserPreferences = {
@@ -43,6 +48,8 @@ export const DEFAULT_PREFS: UserPreferences = {
 	exportFolder: null,
 	projectFolder: null,
 	trayLayout: "horizontal",
+	exportTarget: "auto",
+	exportHost: "",
 };
 
 /** Parses stored preferences without throwing on malformed JSON. */
@@ -99,6 +106,12 @@ export function loadUserPreferences(): UserPreferences {
 			raw.trayLayout === "horizontal" || raw.trayLayout === "vertical"
 				? raw.trayLayout
 				: DEFAULT_PREFS.trayLayout,
+		exportTarget:
+			raw.exportTarget === "auto" || raw.exportTarget === "local" || raw.exportTarget === "remote"
+				? raw.exportTarget
+				: DEFAULT_PREFS.exportTarget,
+		exportHost:
+			typeof raw.exportHost === "string" ? raw.exportHost.trim() : DEFAULT_PREFS.exportHost,
 	};
 }
 
