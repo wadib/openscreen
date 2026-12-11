@@ -22,6 +22,7 @@ import {
 } from "./globalShortcut";
 import { mainT, setMainLocale } from "./i18n";
 import { getSelectedDesktopSource, registerIpcHandlers, SHORTCUTS_FILE } from "./ipc/handlers";
+import { registerRemoteExportHandlers } from "./remoteExport";
 import { createShortcutsSaver } from "./shortcut-settings";
 import { startStudioMcp, studioMcpEnabled } from "./studio-mcp/server";
 import {
@@ -638,6 +639,7 @@ app.whenReady().then(async () => {
 
 	let recordingStateRevision = 0;
 	registerBatchExportHandlers();
+	registerRemoteExportHandlers();
 	registerIpcHandlers(
 		createEditorWindowWrapper,
 		createSourceSelectorWindowWrapper,

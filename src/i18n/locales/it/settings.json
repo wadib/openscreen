@@ -239,5 +239,13 @@
 		"highpass": "Rimuovi il rombo basso",
 		"smoothCuts": "Tagli morbidi (dissolvenza)",
 		"hardCut": "No"
+	},
+	"exportTarget": {
+		"title": "Esporta su",
+		"auto": "Auto",
+		"local": "Questo PC",
+		"remote": "Altro PC",
+		"hostPlaceholder": "Nome SSH dell'altro PC",
+		"hostHint": "Nome di un computer Linux raggiungibile via SSH con la stessa versione di Openscreen. Lascia vuoto per esportare sempre qui."
 	}
 }

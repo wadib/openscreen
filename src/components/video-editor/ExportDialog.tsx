@@ -12,6 +12,8 @@ interface ExportDialogProps {
 	error: string | null;
 	onCancel?: () => void;
 	exportFormat?: "mp4" | "gif";
+	/** Replaces the default status line while exporting (e.g. on another computer). */
+	statusMessage?: string;
 	exportedFilePath?: string;
 	onShowInFolder?: () => void;
 }
@@ -24,6 +26,7 @@ export function ExportDialog({
 	error,
 	onCancel,
 	exportFormat = "mp4",
+	statusMessage,
 	exportedFilePath,
 	onShowInFolder,
 }: ExportDialogProps) {
@@ -66,6 +69,7 @@ export function ExportDialog({
 
 	const getStatusMessage = () => {
 		if (error) return t("export.tryAgain");
+		if (isExporting && statusMessage) return statusMessage;
 		if (isCompiling || isFinalizing) {
 			if (exportFormat === "mp4") {
 				return t("export.finalizingVideo");
@@ -240,7 +244,9 @@ export function ExportDialog({
 									{t("export.frames")}
 								</div>
 								<div className="text-slate-200 font-medium text-sm">
-									{progress.currentFrame} / {progress.totalFrames}
+									{progress.totalFrames > 0
+										? `${progress.currentFrame} / ${progress.totalFrames}`
+										: "–"}
 								</div>
 							</div>
 						</div>

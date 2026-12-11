@@ -164,5 +164,20 @@
 		"cancel": "Dừng",
 		"start": "Xuất {{count}} dự án",
 		"newBatch": "Lô mới"
+	},
+	"remoteExport": {
+		"connecting": "Đang kết nối với {{host}}...",
+		"uploading": "Đang gửi bản ghi đến {{host}}...",
+		"rendering": "Đang kết xuất trên {{host}}...",
+		"downloading": "Đang sao chép video từ {{host}}...",
+		"fellBack": "Xuất trên PC này thay vì {{host}}",
+		"failed": "Xuất trên {{host}} thất bại",
+		"font": "Dự án này dùng phông chữ hoặc ký tự mà PC khác có thể hiển thị khác.",
+		"wallpaper": "Nền của dự án này là một tệp trên PC này.",
+		"offline": "Không kết nối được.",
+		"onBattery": "Máy đang chạy bằng pin.",
+		"versionMismatch": "Máy có phiên bản Openscreen khác.",
+		"notReady": "Máy chưa sẵn sàng.",
+		"interrupted": "Quá trình xuất ở đó chưa hoàn tất."
 	}
 }

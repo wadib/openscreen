@@ -80,6 +80,21 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		ipcRenderer.on("batch-export-event", listener);
 		return () => ipcRenderer.removeListener("batch-export-event", listener);
 	},
+	remoteExportRun: (request: import("./remoteExport").RemoteExportRequest) =>
+		ipcRenderer.invoke("remote-export-run", request) as Promise<
+			import("./remoteExport").RemoteExportResult
+		>,
+	remoteExportCancel: () => ipcRenderer.invoke("remote-export-cancel") as Promise<boolean>,
+	onRemoteExportProgress: (
+		callback: (progress: import("./remoteExport").RemoteExportProgress) => void,
+	) => {
+		const listener = (
+			_event: Electron.IpcRendererEvent,
+			payload: import("./remoteExport").RemoteExportProgress,
+		) => callback(payload);
+		ipcRenderer.on("remote-export-progress", listener);
+		return () => ipcRenderer.removeListener("remote-export-progress", listener);
+	},
 	assetBaseUrl,
 	invokeNativeBridge: <TData>(request: NativeBridgeRequest) => {
 		return ipcRenderer.invoke(NATIVE_BRIDGE_CHANNEL, request) as Promise<TData>;

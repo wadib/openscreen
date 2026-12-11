@@ -164,5 +164,20 @@
 		"cancel": "중지",
 		"start": "프로젝트 {{count}}개 내보내기",
 		"newBatch": "새 일괄 작업"
+	},
+	"remoteExport": {
+		"connecting": "{{host}}에 연결 중...",
+		"uploading": "녹화를 {{host}}(으)로 보내는 중...",
+		"rendering": "{{host}}에서 렌더링 중...",
+		"downloading": "{{host}}에서 동영상을 복사하는 중...",
+		"fellBack": "{{host}} 대신 이 PC에서 내보냅니다",
+		"failed": "{{host}}에서 내보내기 실패",
+		"font": "이 프로젝트에는 다른 PC에서 다르게 보일 수 있는 글꼴이나 문자가 있습니다.",
+		"wallpaper": "이 프로젝트의 배경은 이 PC에 있는 파일입니다.",
+		"offline": "연결할 수 없습니다.",
+		"onBattery": "배터리로 작동 중입니다.",
+		"versionMismatch": "Openscreen 버전이 다릅니다.",
+		"notReady": "준비되지 않았습니다.",
+		"interrupted": "내보내기가 끝나지 않았습니다."
 	}
 }

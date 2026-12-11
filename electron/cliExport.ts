@@ -31,6 +31,8 @@ export interface CliExportRequest {
 	exclude: string[];
 	/** --progress-json: print machine-readable progress events (used by in-app Batch export). */
 	progressJson: boolean;
+	/** --render-settings: JSON file with editor settings the project does not store. */
+	renderSettings?: string;
 }
 
 export class CliUsageError extends Error {}
@@ -93,6 +95,9 @@ export function parseCliExportArgs(
 			request.show = true;
 		} else if (arg === "--progress-json") {
 			request.progressJson = true;
+		} else if (arg === "--render-settings") {
+			request.renderSettings = path.resolve(cwd, value(index + 1, arg));
+			index += 1;
 		} else if (arg === "--only" || arg === "--exclude") {
 			(arg === "--only" ? request.only : request.exclude).push(value(index + 1, arg));
 			index += 1;

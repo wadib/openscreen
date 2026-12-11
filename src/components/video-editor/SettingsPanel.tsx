@@ -52,6 +52,7 @@ import {
 	GIF_FRAME_RATES,
 	GIF_SIZE_PRESETS,
 } from "@/lib/exporter";
+import type { ExportTarget } from "@/lib/remoteExport";
 import { cn } from "@/lib/utils";
 import { resolveImageWallpaperUrl, WALLPAPER_PATHS } from "@/lib/wallpaper";
 import { type AspectRatio, isPortraitAspectRatio } from "@/utils/aspectRatioUtils";
@@ -294,6 +295,11 @@ interface SettingsPanelProps {
 	onAudioEnhancementChange?: (enhancement: AudioEnhancement) => void;
 	cutCrossfadeMs?: number;
 	onCutCrossfadeMsChange?: (ms: number) => void;
+	exportTarget?: ExportTarget;
+	onExportTargetChange?: (target: ExportTarget) => void;
+	/** SSH name of the computer that can render exports. */
+	exportHost?: string;
+	onExportHostChange?: (host: string) => void;
 	// Export format settings
 	exportFormat?: ExportFormat;
 	onExportFormatChange?: (format: ExportFormat) => void;
@@ -443,6 +449,10 @@ export function SettingsPanel({
 	onAudioEnhancementChange,
 	cutCrossfadeMs = DEFAULT_CUT_CROSSFADE_MS,
 	onCutCrossfadeMsChange,
+	exportTarget = "auto",
+	onExportTargetChange,
+	exportHost = "",
+	onExportHostChange,
 	exportFormat = DEFAULT_EXPORT_SETTINGS.format,
 	onExportFormatChange,
 	gifFrameRate = DEFAULT_GIF_SETTINGS.frameRate,
@@ -1042,6 +1052,50 @@ export function SettingsPanel({
 											</button>
 										))}
 									</div>
+								</div>
+							)}
+
+							{exportFormat === "mp4" && onExportTargetChange && (
+								<div className="mb-3 space-y-1.5">
+									<div className="px-0.5 text-[10px] leading-none text-slate-500">
+										{t("exportTarget.title")}
+									</div>
+									<div className="bg-white/5 border border-white/5 p-0.5 w-full grid grid-cols-3 h-7 rounded-lg">
+										{(
+											[
+												["auto", t("exportTarget.auto")],
+												["local", t("exportTarget.local")],
+												["remote", exportHost || t("exportTarget.remote")],
+											] as const
+										).map(([target, label]) => (
+											<button
+												key={target}
+												type="button"
+												aria-pressed={exportTarget === target}
+												onClick={() => onExportTargetChange(target)}
+												className={cn(
+													"rounded-md transition-all text-[10px] font-medium truncate px-1",
+													exportTarget === target
+														? "bg-white text-black"
+														: "text-slate-400 hover:text-slate-200",
+												)}
+											>
+												{label}
+											</button>
+										))}
+									</div>
+									{exportTarget !== "local" && (
+										<input
+											type="text"
+											value={exportHost}
+											onChange={(event) => onExportHostChange?.(event.target.value.trim())}
+											placeholder={t("exportTarget.hostPlaceholder")}
+											aria-label={t("exportTarget.hostPlaceholder")}
+											title={t("exportTarget.hostHint")}
+											spellCheck={false}
+											className="w-full h-7 px-2 rounded-lg bg-white/5 border border-white/5 text-[10px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-[#34B27B]/50"
+										/>
+									)}
 								</div>
 							)}
 

@@ -164,5 +164,20 @@
 		"cancel": "Detener",
 		"start": "Exportar {{count}} proyectos",
 		"newBatch": "Nuevo lote"
+	},
+	"remoteExport": {
+		"connecting": "Conectando con {{host}}...",
+		"uploading": "Enviando la grabación a {{host}}...",
+		"rendering": "Renderizando en {{host}}...",
+		"downloading": "Copiando el vídeo desde {{host}}...",
+		"fellBack": "Se exporta en este PC en lugar de {{host}}",
+		"failed": "Error al exportar en {{host}}",
+		"font": "Este proyecto usa fuentes o caracteres que el otro PC puede mostrar de otra forma.",
+		"wallpaper": "El fondo de este proyecto es un archivo de este PC.",
+		"offline": "No se pudo conectar.",
+		"onBattery": "Está usando la batería.",
+		"versionMismatch": "Tiene otra versión de Openscreen.",
+		"notReady": "No está listo.",
+		"interrupted": "La exportación no terminó allí."
 	}
 }

@@ -222,5 +222,13 @@
 		"highpass": "Remover ronco grave",
 		"smoothCuts": "Cortes suaves (crossfade)",
 		"hardCut": "Não"
+	},
+	"exportTarget": {
+		"title": "Exportar em",
+		"auto": "Auto",
+		"local": "Este PC",
+		"remote": "Outro PC",
+		"hostPlaceholder": "Nome SSH do outro PC",
+		"hostHint": "Nome de um computador Linux acessível por SSH com a mesma versão do Openscreen. Deixe vazio para exportar sempre aqui."
 	}
 }

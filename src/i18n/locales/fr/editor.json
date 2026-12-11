@@ -164,5 +164,20 @@
 		"cancel": "Arrêter",
 		"start": "Exporter {{count}} projets",
 		"newBatch": "Nouveau lot"
+	},
+	"remoteExport": {
+		"connecting": "Connexion à {{host}}...",
+		"uploading": "Envoi de l'enregistrement vers {{host}}...",
+		"rendering": "Rendu sur {{host}}...",
+		"downloading": "Récupération de la vidéo depuis {{host}}...",
+		"fellBack": "Export sur ce PC au lieu de {{host}}",
+		"failed": "Échec de l'export sur {{host}}",
+		"font": "Ce projet utilise des polices ou des caractères que l'autre PC peut afficher différemment.",
+		"wallpaper": "L'arrière-plan de ce projet est un fichier de ce PC.",
+		"offline": "Il est injoignable.",
+		"onBattery": "Il fonctionne sur batterie.",
+		"versionMismatch": "Il a une autre version d'Openscreen.",
+		"notReady": "Il n'est pas prêt.",
+		"interrupted": "L'export n'y est pas allé au bout."
 	}
 }

@@ -164,5 +164,20 @@
 		"cancel": "Durdur",
 		"start": "{{count}} projeyi dışa aktar",
 		"newBatch": "Yeni toplu işlem"
+	},
+	"remoteExport": {
+		"connecting": "{{host}} bağlantısı kuruluyor...",
+		"uploading": "Kayıt {{host}} bilgisayarına gönderiliyor...",
+		"rendering": "{{host}} üzerinde işleniyor...",
+		"downloading": "Video {{host}} bilgisayarından kopyalanıyor...",
+		"fellBack": "{{host}} yerine bu PC'de dışa aktarılıyor",
+		"failed": "{{host}} üzerinde dışa aktarma başarısız",
+		"font": "Bu projede diğer PC'de farklı görünebilecek yazı tipleri veya karakterler var.",
+		"wallpaper": "Bu projenin arka planı bu PC'deki bir dosya.",
+		"offline": "Ulaşılamadı.",
+		"onBattery": "Pille çalışıyor.",
+		"versionMismatch": "Farklı bir Openscreen sürümü var.",
+		"notReady": "Hazır değil.",
+		"interrupted": "Oradaki dışa aktarma tamamlanmadı."
 	}
 }

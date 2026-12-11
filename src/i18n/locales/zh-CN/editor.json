@@ -164,5 +164,20 @@
 		"cancel": "停止",
 		"start": "导出 {{count}} 个项目",
 		"newBatch": "新批次"
+	},
+	"remoteExport": {
+		"connecting": "正在连接 {{host}}...",
+		"uploading": "正在将录制内容发送到 {{host}}...",
+		"rendering": "正在 {{host}} 上渲染...",
+		"downloading": "正在从 {{host}} 复制视频...",
+		"fellBack": "改为在本机导出，而不是 {{host}}",
+		"failed": "在 {{host}} 上导出失败",
+		"font": "此项目使用的字体或字符在另一台电脑上可能显示不同。",
+		"wallpaper": "此项目的背景是本机上的文件。",
+		"offline": "无法连接。",
+		"onBattery": "正在使用电池供电。",
+		"versionMismatch": "Openscreen 版本不同。",
+		"notReady": "尚未就绪。",
+		"interrupted": "那边的导出没有完成。"
 	}
 }

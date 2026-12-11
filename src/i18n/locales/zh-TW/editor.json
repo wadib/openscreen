@@ -164,5 +164,20 @@
 		"cancel": "停止",
 		"start": "匯出 {{count}} 個專案",
 		"newBatch": "新批次"
+	},
+	"remoteExport": {
+		"connecting": "正在連線到 {{host}}...",
+		"uploading": "正在將錄影傳送到 {{host}}...",
+		"rendering": "正在 {{host}} 上算繪...",
+		"downloading": "正在從 {{host}} 複製影片...",
+		"fellBack": "改在這台電腦匯出，而不是 {{host}}",
+		"failed": "在 {{host}} 上匯出失敗",
+		"font": "此專案使用的字型或字元在另一台電腦上可能顯示不同。",
+		"wallpaper": "此專案的背景是這台電腦上的檔案。",
+		"offline": "無法連線。",
+		"onBattery": "正在使用電池供電。",
+		"versionMismatch": "Openscreen 版本不同。",
+		"notReady": "尚未就緒。",
+		"interrupted": "那邊的匯出沒有完成。"
 	}
 }

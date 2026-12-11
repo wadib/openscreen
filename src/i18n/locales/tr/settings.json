@@ -231,5 +231,13 @@
 		"highpass": "Düşük uğultuyu kaldır",
 		"smoothCuts": "Yumuşak kesimler (çapraz geçiş)",
 		"hardCut": "Kapalı"
+	},
+	"exportTarget": {
+		"title": "Dışa aktarma yeri",
+		"auto": "Otomatik",
+		"local": "Bu PC",
+		"remote": "Diğer PC",
+		"hostPlaceholder": "Diğer PC'nin SSH adı",
+		"hostHint": "SSH ile erişilebilen ve aynı Openscreen sürümü yüklü bir Linux bilgisayarın adı. Her zaman burada dışa aktarmak için boş bırakın."
 	}
 }

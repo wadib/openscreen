@@ -164,5 +164,20 @@
 		"cancel": "Stop",
 		"start": "Export {{count}} projects",
 		"newBatch": "New batch"
+	},
+	"remoteExport": {
+		"connecting": "Connecting to {{host}}...",
+		"uploading": "Sending the recording to {{host}}...",
+		"rendering": "Rendering on {{host}}...",
+		"downloading": "Copying the video back from {{host}}...",
+		"fellBack": "Exporting on this PC instead of {{host}}",
+		"failed": "Export on {{host}} failed",
+		"font": "This project uses fonts or characters the other PC may draw differently.",
+		"wallpaper": "This project's background is a file on this PC.",
+		"offline": "It could not be reached.",
+		"onBattery": "It is running on battery.",
+		"versionMismatch": "It has a different Openscreen version.",
+		"notReady": "It is not ready.",
+		"interrupted": "The export there did not finish."
 	}
 }
