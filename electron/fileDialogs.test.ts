@@ -48,6 +48,34 @@ describe("file pickers", () => {
 		expect(await showSavePicker(window(), {})).toEqual({ canceled: false, filePath: "/b" });
 	});
 
+	it("block a second request while the first is still preparing", async () => {
+		let ready: (value: object) => void = () => undefined;
+		const first = showOpenPicker(window(), () => new Promise((resolve) => (ready = resolve)));
+		const prepareSecond = vi.fn();
+		expect(await showOpenPicker(window(), prepareSecond)).toEqual({
+			canceled: true,
+			filePaths: [],
+		});
+		expect(prepareSecond).not.toHaveBeenCalled();
+		ready({ title: "open" });
+		expect(await first).toEqual({ canceled: false, filePaths: ["/a"] });
+		expect(showOpenDialog).toHaveBeenCalledTimes(1);
+	});
+
+	it("do not open if the window closes while preparing, and unlock", async () => {
+		const state = { destroyed: false };
+		const result = await showSavePicker(window(state), async () => {
+			state.destroyed = true;
+			return {};
+		});
+		expect(result).toEqual({ canceled: true, filePath: "" });
+		expect(showSaveDialog).not.toHaveBeenCalled();
+		await expect(showSavePicker(window(), () => Promise.reject(new Error("no")))).rejects.toThrow(
+			"no",
+		);
+		expect(await showSavePicker(window(), {})).toEqual({ canceled: false, filePath: "/b" });
+	});
+
 	it("recover after a picker fails", async () => {
 		showOpenDialog.mockRejectedValueOnce(new Error("no"));
 		await expect(showOpenPicker(window(), {})).rejects.toThrow("no");

@@ -3086,29 +3086,31 @@ export function registerIpcHandlers(
 				? [{ name: mainT("dialogs", "fileDialogs.gifImage"), extensions: ["gif"] }]
 				: [{ name: mainT("dialogs", "fileDialogs.mp4Video"), extensions: ["mp4"] }];
 
-			// Prefer the user's last export folder if it still exists, else ~/Downloads.
-			// Validate here because the renderer can't stat the filesystem.
-			let defaultDir = app.getPath("downloads");
-			if (exportFolder) {
-				try {
-					const stats = await fs.stat(exportFolder);
-					if (stats.isDirectory()) {
-						defaultDir = exportFolder;
+			const result = await showSavePicker(getMainWindow(), async () => {
+				// Prefer the user's last export folder if it still exists, else ~/Downloads.
+				// Validate here because the renderer can't stat the filesystem.
+				let defaultDir = app.getPath("downloads");
+				if (exportFolder) {
+					try {
+						const stats = await fs.stat(exportFolder);
+						if (stats.isDirectory()) {
+							defaultDir = exportFolder;
+						}
+					} catch (err) {
+						console.warn(
+							`Could not access remembered export folder "${exportFolder}", falling back to Downloads:`,
+							err,
+						);
 					}
-				} catch (err) {
-					console.warn(
-						`Could not access remembered export folder "${exportFolder}", falling back to Downloads:`,
-						err,
-					);
 				}
-			}
-			const result = await showSavePicker(getMainWindow(), {
-				title: isGif
-					? mainT("dialogs", "fileDialogs.saveGif")
-					: mainT("dialogs", "fileDialogs.saveVideo"),
-				defaultPath: path.join(defaultDir, fileName),
-				filters,
-				properties: ["createDirectory", "showOverwriteConfirmation"],
+				return {
+					title: isGif
+						? mainT("dialogs", "fileDialogs.saveGif")
+						: mainT("dialogs", "fileDialogs.saveVideo"),
+					defaultPath: path.join(defaultDir, fileName),
+					filters,
+					properties: ["createDirectory", "showOverwriteConfirmation"],
+				};
 			});
 
 			if (result.canceled || !result.filePath) {
@@ -3389,36 +3391,38 @@ export function registerIpcHandlers(
 
 	async function loadProjectFile(projectFolder?: string): Promise<ProjectFileResult> {
 		try {
-			// Prefer the user's last opened-project folder if it still exists, else
-			// RECORDINGS_DIR. Validate here because the renderer can't stat the filesystem.
-			let defaultDir = RECORDINGS_DIR;
-			if (projectFolder) {
-				try {
-					const stats = await fs.stat(projectFolder);
-					if (stats.isDirectory()) {
-						defaultDir = projectFolder;
+			const result = await showOpenPicker(getMainWindow(), async () => {
+				// Prefer the user's last opened-project folder if it still exists, else
+				// RECORDINGS_DIR. Validate here because the renderer can't stat the filesystem.
+				let defaultDir = RECORDINGS_DIR;
+				if (projectFolder) {
+					try {
+						const stats = await fs.stat(projectFolder);
+						if (stats.isDirectory()) {
+							defaultDir = projectFolder;
+						}
+					} catch (err) {
+						// Stat can fail if the folder was moved/deleted (expected) or on a
+						// permission error (worth surfacing). We fall back either way, but log it.
+						console.warn(
+							`Could not access remembered project folder "${projectFolder}", falling back to RECORDINGS_DIR:`,
+							err,
+						);
 					}
-				} catch (err) {
-					// Stat can fail if the folder was moved/deleted (expected) or on a
-					// permission error (worth surfacing). We fall back either way, but log it.
-					console.warn(
-						`Could not access remembered project folder "${projectFolder}", falling back to RECORDINGS_DIR:`,
-						err,
-					);
 				}
-			}
-			const result = await showOpenPicker(getMainWindow(), {
-				title: mainT("dialogs", "fileDialogs.openProject"),
-				defaultPath: defaultDir,
-				filters: [
-					{
-						name: mainT("dialogs", "fileDialogs.openscreenProject"),
-						extensions: [PROJECT_FILE_EXTENSION],
-					},
-					{ name: "JSON", extensions: ["json"] },
-					{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
-				],
-				properties: ["openFile"],
+				return {
+					title: mainT("dialogs", "fileDialogs.openProject"),
+					defaultPath: defaultDir,
+					filters: [
+						{
+							name: mainT("dialogs", "fileDialogs.openscreenProject"),
+							extensions: [PROJECT_FILE_EXTENSION],
+						},
+						{ name: "JSON", extensions: ["json"] },
+						{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
+					],
+					properties: ["openFile"],
+				};
 			});
 
 			if (result.canceled || result.filePaths.length === 0) {
