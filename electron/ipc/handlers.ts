@@ -46,7 +46,7 @@ import type {
 	ProjectPathResult,
 } from "../../src/native/contracts";
 import { launchExternalEditor, readAfterRecording, writeAfterRecording } from "../afterRecording";
-import { showConfirm, showOpenPicker, showSavePicker } from "../fileDialogs";
+import { showMessage, showOpenPicker, showSavePicker } from "../fileDialogs";
 import { mainT } from "../i18n";
 import { RECORDINGS_DIR } from "../main";
 import { createCursorRecordingSession } from "../native-bridge/cursor/recording/factory";
@@ -71,6 +71,12 @@ import {
 import { validateFinalizedMp4 } from "../recording/validate-mp4";
 import { type DurationPatchResult, patchWebmDurationOnDisk } from "../recording/webm-duration";
 import { readWindowBounds } from "../recording/window-bounds";
+import {
+	addTrustedMediaFolder,
+	commonFolder,
+	confirmMediaFiles,
+	readTrustedMediaFolders,
+} from "../trustedMediaFolders";
 import { checkForUpdates } from "../update-checker";
 import {
 	closeRecordingPreviewWindow,
@@ -427,12 +433,61 @@ function getProjectMedia(project: unknown): ProjectMedia | null {
 	);
 }
 
-// Only auto-approve media within the project's dir or RECORDINGS_DIR, so a crafted
-// project file can't approve reads to arbitrary locations.
-function getProjectTrustedDirs(projectFilePath?: string): string[] {
-	return projectFilePath
-		? [RECORDINGS_DIR, path.dirname(path.resolve(projectFilePath))]
-		: [RECORDINGS_DIR];
+const trustedMediaFoldersFile = () =>
+	path.join(app.getPath("userData"), "trusted-media-folders.json");
+
+// Only auto-approve media within the project's dir, RECORDINGS_DIR or a folder the user always
+// allows, so a crafted project file can't approve reads to arbitrary locations.
+async function getProjectTrustedDirs(projectFilePath?: string): Promise<string[]> {
+	const dirs = [RECORDINGS_DIR, ...(await readTrustedMediaFolders(trustedMediaFoldersFile()))];
+	if (projectFilePath) dirs.push(path.dirname(path.resolve(projectFilePath)));
+	return dirs;
+}
+
+/** Ask before a project uses these files, once or by always allowing a folder. */
+function askForProjectMedia(files: string[], owner: BrowserWindow | null): Promise<boolean> {
+	return confirmMediaFiles(files, {
+		ask: async (remaining) => {
+			const answer = await showMessage(owner, {
+				type: "question",
+				title: mainT("dialogs", "projectMedia.allowTitle"),
+				message: mainT("dialogs", "projectMedia.allowMessage"),
+				detail: `${remaining.join("\n")}\n\n${mainT("dialogs", "projectMedia.allowDetail")}`,
+				buttons: [
+					mainT("common", "actions.cancel"),
+					mainT("dialogs", "projectMedia.allow"),
+					mainT("dialogs", "projectMedia.allowFolder"),
+				],
+				defaultId: 0,
+				cancelId: 0,
+				noLink: true,
+			});
+			return answer === 1 ? "allow" : answer === 2 ? "always" : "cancel";
+		},
+		pickFolder: async (remaining) => {
+			const result = await showOpenPicker(owner, {
+				title: mainT("dialogs", "projectMedia.pickFolder"),
+				defaultPath: commonFolder(remaining),
+				properties: ["openDirectory"],
+			});
+			return result.canceled ? null : (result.filePaths[0] ?? null);
+		},
+		explainUnsuitable: async () => {
+			await showMessage(owner, {
+				type: "info",
+				message: mainT("dialogs", "projectMedia.folderUnsuitable"),
+			});
+		},
+		trustFolder: async (folder) => {
+			try {
+				await addTrustedMediaFolder(trustedMediaFoldersFile(), folder);
+			} catch (error) {
+				// The files are still allowed for this session.
+				console.error("Failed to remember the allowed video folder:", error);
+			}
+		},
+		isWithin: isPathWithinDir,
+	});
 }
 
 /** Ask about project videos outside the trusted folders; null when the project may load. */
@@ -445,25 +500,11 @@ async function confirmProjectMedia(
 	const files = [media?.screenVideoPath, media?.webcamVideoPath]
 		.map((file) => normalizeVideoSourcePath(file))
 		.filter((file) => file !== null);
-	const trustedDirs = getProjectTrustedDirs(projectFilePath);
+	const trustedDirs = await getProjectTrustedDirs(projectFilePath);
 	const access = await checkProjectMediaAccess(
 		files,
 		(file) => isPathAllowed(file) || trustedDirs.some((dir) => isPathWithinDir(file, dir)),
-		(outside) =>
-			showConfirm(
-				owner,
-				{
-					type: "question",
-					title: mainT("dialogs", "projectMedia.allowTitle"),
-					message: mainT("dialogs", "projectMedia.allowMessage"),
-					detail: `${outside.join("\n")}\n\n${mainT("dialogs", "projectMedia.allowDetail")}`,
-					buttons: [mainT("common", "actions.cancel"), mainT("dialogs", "projectMedia.allow")],
-					defaultId: 0,
-					cancelId: 0,
-					noLink: true,
-				},
-				1,
-			),
+		(outside) => askForProjectMedia(outside, owner),
 	);
 	if (access.status === "missing") {
 		return {
@@ -489,7 +530,7 @@ async function getApprovedProjectSession(
 		return null;
 	}
 
-	const trustedDirs = getProjectTrustedDirs(projectFilePath);
+	const trustedDirs = await getProjectTrustedDirs(projectFilePath);
 
 	const screenVideoPath = await approveReadableVideoPath(media.screenVideoPath, trustedDirs);
 	if (!screenVideoPath) {

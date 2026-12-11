@@ -80,6 +80,9 @@
 		"allowMessage": "此專案使用了其所在資料夾和錄影資料夾以外的影片。",
 		"allowDetail": "僅在您信任此專案時允許。",
 		"allow": "允許",
+		"allowFolder": "一律允許資料夾…",
+		"pickFolder": "選擇一律允許使用其中影片的資料夾",
+		"folderUnsuitable": "請選擇包含這些影片的資料夾。無法使用整個磁碟機。",
 		"missing": "找不到此專案的影片：{{path}}"
 	}
 }

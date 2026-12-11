@@ -75,6 +75,9 @@
 		"allowMessage": "Este projeto usa vídeos fora da pasta dele e da sua pasta de gravações.",
 		"allowDetail": "Permita somente se você confia no projeto.",
 		"allow": "Permitir",
+		"allowFolder": "Sempre permitir uma pasta…",
+		"pickFolder": "Escolha uma pasta cujos vídeos serão sempre permitidos",
+		"folderUnsuitable": "Escolha uma pasta que contenha estes vídeos. Não é possível usar uma unidade inteira.",
 		"missing": "O vídeo deste projeto não foi encontrado: {{path}}"
 	}
 }

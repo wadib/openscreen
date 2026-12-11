@@ -83,6 +83,9 @@
 		"allowMessage": "This project uses videos outside its own folder and your recordings folder.",
 		"allowDetail": "Only allow this if you trust the project.",
 		"allow": "Allow",
+		"allowFolder": "Always allow a folder…",
+		"pickFolder": "Choose a folder to always allow videos from",
+		"folderUnsuitable": "Choose a folder that contains these videos. A whole drive cannot be used.",
 		"missing": "This project's video was not found: {{path}}"
 	}
 }

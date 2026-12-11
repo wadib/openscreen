@@ -80,6 +80,9 @@
 		"allowMessage": "此项目使用了其所在文件夹和录制文件夹之外的视频。",
 		"allowDetail": "仅在您信任此项目时允许。",
 		"allow": "允许",
+		"allowFolder": "始终允许文件夹…",
+		"pickFolder": "选择始终允许使用其中视频的文件夹",
+		"folderUnsuitable": "请选择包含这些视频的文件夹。不能使用整个驱动器。",
 		"missing": "找不到此项目的视频：{{path}}"
 	}
 }

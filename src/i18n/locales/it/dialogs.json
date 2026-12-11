@@ -74,6 +74,9 @@
 		"allowMessage": "Questo progetto usa video esterni alla sua cartella e alla cartella delle registrazioni.",
 		"allowDetail": "Consenti solo se ti fidi del progetto.",
 		"allow": "Consenti",
+		"allowFolder": "Consenti sempre una cartella…",
+		"pickFolder": "Scegli una cartella i cui video saranno sempre consentiti",
+		"folderUnsuitable": "Scegli una cartella che contenga questi video. Non è possibile usare un'intera unità.",
 		"missing": "Il video di questo progetto non è stato trovato: {{path}}"
 	}
 }

@@ -80,6 +80,9 @@
 		"allowMessage": "Bu proje, kendi klasörünün ve kayıt klasörünüzün dışındaki videoları kullanıyor.",
 		"allowDetail": "Yalnızca projeye güveniyorsanız izin verin.",
 		"allow": "İzin ver",
+		"allowFolder": "Bir klasöre her zaman izin ver…",
+		"pickFolder": "Videolarına her zaman izin verilecek klasörü seçin",
+		"folderUnsuitable": "Bu videoları içeren bir klasör seçin. Sürücünün tamamı kullanılamaz.",
 		"missing": "Bu projenin videosu bulunamadı: {{path}}"
 	}
 }
