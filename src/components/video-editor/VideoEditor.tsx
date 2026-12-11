@@ -388,6 +388,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 	const [captionWordsMin, setCaptionWordsMin] = useState(2);
 	const [captionWordsMax, setCaptionWordsMax] = useState(7);
 	const exporterRef = useRef<VideoExporter | null>(null);
+	const pickingExportPathRef = useRef(false);
 
 	const annotationOnlyRegions = useMemo(
 		() => annotationRegions.filter((region) => region.type !== "blur"),
@@ -2273,9 +2274,20 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 			// hidden behind other windows after a long-running export.
 			const isGifFormat = settings.format === "gif";
 			const targetFileName = `export-${Date.now()}.${isGifFormat ? "gif" : "mp4"}`;
-			const pickResult = agentTarget
-				? { success: true, path: agentTarget, canceled: false }
-				: await window.electronAPI.pickExportSavePath(targetFileName, getExportFolder());
+			let pickResult: { success: boolean; path?: string; canceled?: boolean };
+			if (agentTarget) {
+				pickResult = { success: true, path: agentTarget, canceled: false };
+			} else {
+				pickingExportPathRef.current = true;
+				try {
+					pickResult = await window.electronAPI.pickExportSavePath(
+						targetFileName,
+						getExportFolder(),
+					);
+				} finally {
+					pickingExportPathRef.current = false;
+				}
+			}
 			if (pickResult.canceled || !pickResult.success || !pickResult.path) {
 				setShowExportDialog(false);
 				return;
@@ -2697,6 +2709,8 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 	});
 
 	const handleOpenExportDialog = useCallback(() => {
+		// The save window may take a moment to appear; another click must not start a second export.
+		if (pickingExportPathRef.current || isExporting) return;
 		if (!videoPath) {
 			toast.error("No video loaded");
 			return;
@@ -2759,6 +2773,7 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 		aspectRatio,
 		cropRegion,
 		handleExport,
+		isExporting,
 	]);
 
 	const handleCancelExport = useCallback(() => {
