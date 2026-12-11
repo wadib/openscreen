@@ -83,6 +83,7 @@
 		"allowFolder": "Bir klasöre her zaman izin ver…",
 		"pickFolder": "Videolarına her zaman izin verilecek klasörü seçin",
 		"folderUnsuitable": "Bu videoları içeren bir klasör seçin. Sürücünün tamamı kullanılamaz.",
+		"folderNotSaved": "Klasör kaydedilemedi. Bu videolara uygulamayı kapatana kadar izin verilir.",
 		"missing": "Bu projenin videosu bulunamadı: {{path}}"
 	}
 }

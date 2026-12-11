@@ -75,6 +75,7 @@ import {
 	addTrustedMediaFolder,
 	commonFolder,
 	confirmMediaFiles,
+	isPathWithinDir,
 	readTrustedMediaFolders,
 } from "../trustedMediaFolders";
 import { checkForUpdates } from "../update-checker";
@@ -153,12 +154,6 @@ function approveFilePath(filePath: string): void {
 
 function getAllowedReadDirs(): string[] {
 	return [RECORDINGS_DIR];
-}
-
-function isPathWithinDir(filePath: string, dirPath: string): boolean {
-	const resolved = path.resolve(filePath);
-	const resolvedDir = path.resolve(dirPath);
-	return resolved === resolvedDir || resolved.startsWith(resolvedDir + path.sep);
 }
 
 function isPathAllowed(filePath: string): boolean {
@@ -482,11 +477,14 @@ function askForProjectMedia(files: string[], owner: BrowserWindow | null): Promi
 			try {
 				await addTrustedMediaFolder(trustedMediaFoldersFile(), folder);
 			} catch (error) {
-				// The files are still allowed for this session.
+				// The files are still allowed until the app closes.
 				console.error("Failed to remember the allowed video folder:", error);
+				await showMessage(owner, {
+					type: "warning",
+					message: mainT("dialogs", "projectMedia.folderNotSaved"),
+				});
 			}
 		},
-		isWithin: isPathWithinDir,
 	});
 }
 

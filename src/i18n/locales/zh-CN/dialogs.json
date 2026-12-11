@@ -83,6 +83,7 @@
 		"allowFolder": "始终允许文件夹…",
 		"pickFolder": "选择始终允许使用其中视频的文件夹",
 		"folderUnsuitable": "请选择包含这些视频的文件夹。不能使用整个驱动器。",
+		"folderNotSaved": "无法记住该文件夹。在关闭应用之前允许使用这些视频。",
 		"missing": "找不到此项目的视频：{{path}}"
 	}
 }

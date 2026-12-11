@@ -6,6 +6,7 @@ import {
 	addTrustedMediaFolder,
 	commonFolder,
 	confirmMediaFiles,
+	isPathWithinDir,
 	readTrustedMediaFolders,
 } from "./trustedMediaFolders";
 
@@ -22,6 +23,7 @@ describe("trusted media folders list", () => {
 		await addTrustedMediaFolder(list, b);
 		await addTrustedMediaFolder(list, a + path.sep);
 		expect(await readTrustedMediaFolders(list)).toEqual([a, b]);
+		expect(fs.readdirSync(dir)).toEqual(["list.json"]);
 	});
 
 	it("trusts nothing from a damaged list", async () => {
@@ -30,6 +32,23 @@ describe("trusted media folders list", () => {
 		expect(await readTrustedMediaFolders(list)).toEqual([]);
 		fs.writeFileSync(list, JSON.stringify(["relative", 3, null, a]));
 		expect(await readTrustedMediaFolders(list)).toEqual([a]);
+	});
+});
+
+describe("isPathWithinDir", () => {
+	it("accepts the folder and what is in it, but not a sibling or a whole drive", () => {
+		const file = path.join(a, "1.mp4");
+		expect(isPathWithinDir(file, a)).toBe(true);
+		expect(isPathWithinDir(a, a)).toBe(true);
+		expect(isPathWithinDir(file, b)).toBe(false);
+		expect(isPathWithinDir(path.join(`${a}2`, "1.mp4"), a)).toBe(false);
+		expect(isPathWithinDir(path.join(a, "..", "b", "1.mp4"), a)).toBe(false);
+		expect(isPathWithinDir(file, path.parse(file).root)).toBe(false);
+	});
+
+	it.runIf(process.platform === "win32")("ignores case on Windows", () => {
+		expect(isPathWithinDir("d:\\Videos\\1.mp4", "D:\\videos")).toBe(true);
+		expect(isPathWithinDir("\\\\nas\\share\\v\\1.mp4", "\\\\nas\\share")).toBe(false);
 	});
 });
 
@@ -49,7 +68,6 @@ describe("confirmMediaFiles", () => {
 			pickFolder: vi.fn(async () => folders.shift() ?? null),
 			explainUnsuitable: vi.fn(async () => undefined),
 			trustFolder: vi.fn(async () => undefined),
-			isWithin: (file: string, folder: string) => file.startsWith(folder + path.sep),
 		};
 		return { result: await confirmMediaFiles(files, prompts), prompts };
 	};

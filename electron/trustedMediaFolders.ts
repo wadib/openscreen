@@ -20,7 +20,25 @@ export async function readTrustedMediaFolders(listFile: string): Promise<string[
 export async function addTrustedMediaFolder(listFile: string, folder: string): Promise<void> {
 	const folders = new Set(await readTrustedMediaFolders(listFile));
 	folders.add(path.resolve(folder));
-	await fs.writeFile(listFile, JSON.stringify([...folders], null, 2));
+	// Replace the list in one step, so an interrupted save cannot lose the folders in it.
+	const draft = `${listFile}.${process.pid}.tmp`;
+	await fs.writeFile(draft, JSON.stringify([...folders], null, 2));
+	await fs.rename(draft, listFile);
+}
+
+/**
+ * Whether a path is a folder or inside it. Windows paths compare without case, as the same
+ * folder can be spelled differently in a project and in a folder picker. Nothing counts as
+ * inside a whole drive or network share, whose paths already end in a separator.
+ */
+export function isPathWithinDir(filePath: string, dirPath: string): boolean {
+	const normalize = (value: string) => {
+		const resolved = path.resolve(value);
+		return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+	};
+	const file = normalize(filePath);
+	const dir = normalize(dirPath);
+	return file === dir || file.startsWith(dir + path.sep);
 }
 
 /** The deepest folder holding every file; that of the first file when they share none. */
@@ -46,7 +64,6 @@ interface MediaFolderPrompts {
 	/** The picked folder holds none of the files. */
 	explainUnsuitable: () => Promise<void>;
 	trustFolder: (folder: string) => Promise<void>;
-	isWithin: (file: string, folder: string) => boolean;
 }
 
 /** Ask until every file is allowed, for this session or by an always-allowed folder. */
@@ -60,7 +77,7 @@ export async function confirmMediaFiles(
 		if (answer !== "always") return answer === "allow";
 		const folder = await prompts.pickFolder(remaining);
 		if (!folder) continue;
-		const uncovered = remaining.filter((file) => !prompts.isWithin(file, folder));
+		const uncovered = remaining.filter((file) => !isPathWithinDir(file, folder));
 		if (uncovered.length === remaining.length) {
 			await prompts.explainUnsuitable();
 			continue;
