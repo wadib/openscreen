@@ -9,8 +9,10 @@ import type {
 } from "dnd-timeline";
 import { TimelineContext, useTimelineContext } from "dnd-timeline";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
+import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef } from "react";
 import { TIMELINE_LANE_LABEL_WIDTH } from "./Row";
+import { resizeSpan } from "./resizeSpan";
+import { EdgeResizeContext } from "./useEdgeResize";
 
 interface TimelineWrapperProps {
 	children: ReactNode;
@@ -196,8 +198,8 @@ export default function TimelineWrapper({
 
 	const snapGuideRef = useRef<SnapGuideHandle>(null);
 
-	// Pull the active span's edges to nearby region boundaries, timeline bounds, playhead,
-	// and keyframes. Threshold scales with zoom (~1% of visible range, min 50ms). Returns
+	// Pull the active span's edges to nearby region boundaries, the playhead and
+	// keyframes. The ends of the timeline are not targets, so items near them stay free. Threshold scales with zoom (~1% of visible range, min 50ms). Returns
 	// the snapped span plus the snap target used (for guide rendering).
 	const snapSpanToTargets = useCallback(
 		(
@@ -211,8 +213,6 @@ export default function TimelineWrapper({
 			const thresholdMs = Math.max(50, Math.round(visibleMs / 100));
 
 			const targetSet = new Set<number>();
-			targetSet.add(0);
-			targetSet.add(totalMs);
 			for (const r of allRegionSpans) {
 				if (r.id === activeItemId) continue;
 				targetSet.add(r.start);
@@ -293,22 +293,18 @@ export default function TimelineWrapper({
 		],
 	);
 
-	// dnd-timeline's resize event doesn't expose direction, so compare the live span to
-	// the committed one (committed only updates on commit, so it's the pre-resize state).
-	// Returns null when deltas are equal (including the common clamped both-0 case): we
-	// can't tell which handle was grabbed, and guessing wrong snaps the other edge.
-	const inferResizeMode = useCallback(
-		(activeItemId: string, span: Span): "resize-left" | "resize-right" | null => {
-			const old =
-				allRegionSpans.find((r) => r.id === activeItemId) ??
-				softSnapSpans.find((r) => r.id === activeItemId);
-			if (!old) return "resize-right";
-			const startDelta = Math.abs(old.start - span.start);
-			const endDelta = Math.abs(old.end - span.end);
-			if (startDelta === endDelta) return null;
-			return startDelta > endDelta ? "resize-left" : "resize-right";
-		},
-		[allRegionSpans, softSnapSpans],
+	// Bounds a resized span by its dragged edge only. clampSpanToBounds would keep the length
+	// instead and push the other edge, e.g. when pulled past the end of the video.
+	const clampResizedSpan = useCallback(
+		(span: Span, edge: ResizeEndEvent["direction"]): Span =>
+			resizeSpan(
+				span,
+				edge,
+				span[edge],
+				totalMs > 0 ? Math.min(minItemDurationMs, totalMs) : minItemDurationMs,
+				totalMs,
+			),
+		[minItemDurationMs, totalMs],
 	);
 
 	const updateSnapGuide = useCallback(
@@ -333,12 +329,12 @@ export default function TimelineWrapper({
 			if (!updatedSpan) return;
 
 			const activeItemId = event.active.id as string;
-			let clampedSpan = clampSpanToBounds(updatedSpan);
-
-			const mode = inferResizeMode(activeItemId, clampedSpan);
-			if (mode !== null) {
-				clampedSpan = snapSpanToTargets(clampedSpan, activeItemId, mode).span;
-			}
+			const mode = event.direction === "start" ? "resize-left" : "resize-right";
+			let clampedSpan = snapSpanToTargets(
+				clampResizedSpan(updatedSpan, event.direction),
+				activeItemId,
+				mode,
+			).span;
 
 			const effectiveMinDuration =
 				totalMs > 0 ? Math.min(minItemDurationMs, totalMs) : minItemDurationMs;
@@ -358,10 +354,9 @@ export default function TimelineWrapper({
 			onItemSpanChange(activeItemId, clampedSpan);
 		},
 		[
-			clampSpanToBounds,
+			clampResizedSpan,
 			clampToNeighbours,
 			hasOverlap,
-			inferResizeMode,
 			minItemDurationMs,
 			onItemSpanChange,
 			snapSpanToTargets,
@@ -455,12 +450,9 @@ export default function TimelineWrapper({
 			const rawSpan = event.active.data.current.getSpanFromResizeEvent?.(event);
 			if (!rawSpan) return;
 			const activeItemId = event.active.id as string;
-			const clamped = totalMs > 0 ? clampSpanToBounds(rawSpan) : rawSpan;
-			const mode = inferResizeMode(activeItemId, clamped);
-			const { span, snapPoint } =
-				mode !== null
-					? snapSpanToTargets(clamped, activeItemId, mode)
-					: { span: clamped, snapPoint: null };
+			const clamped = clampResizedSpan(rawSpan, event.direction);
+			const mode = event.direction === "start" ? "resize-left" : "resize-right";
+			const { span, snapPoint } = snapSpanToTargets(clamped, activeItemId, mode);
 			updateSnapGuide(snapPoint);
 			const screenX =
 				event.activatorEvent && "clientX" in event.activatorEvent
@@ -468,7 +460,7 @@ export default function TimelineWrapper({
 					: undefined;
 			showTooltip(span, screenX);
 		},
-		[clampSpanToBounds, inferResizeMode, showTooltip, snapSpanToTargets, totalMs, updateSnapGuide],
+		[clampResizedSpan, showTooltip, snapSpanToTargets, updateSnapGuide],
 	);
 
 	const hideTooltip = useCallback(() => showTooltip(null), [showTooltip]);
@@ -520,6 +512,22 @@ export default function TimelineWrapper({
 		[clampRange, onRangeChange, totalMs],
 	);
 
+	const panBy = useCallback(
+		(ms: number) => {
+			onRangeChange((previous) => {
+				const visibleMs = previous.end - previous.start;
+				if (visibleMs <= 0 || visibleMs >= totalMs) return previous;
+				const start = Math.max(0, Math.min(previous.start + ms, totalMs - visibleMs));
+				return start === previous.start ? previous : { start, end: start + visibleMs };
+			});
+		},
+		[onRangeChange, totalMs],
+	);
+	const edgeResize = useMemo(
+		() => ({ totalMs, minItemDurationMs, panBy }),
+		[totalMs, minItemDurationMs, panBy],
+	);
+
 	return (
 		<TimelineContext
 			range={range}
@@ -532,16 +540,18 @@ export default function TimelineWrapper({
 			autoScroll={{ enabled: false }}
 			sidebarWidth={TIMELINE_LANE_LABEL_WIDTH}
 		>
-			<div className="relative">
-				{children}
-				<SnapGuide ref={snapGuideRef} />
-				{/* Floating tooltip shown during drag/resize */}
-				<div
-					ref={tooltipRef}
-					className="absolute top-1 pointer-events-none z-[60] px-1.5 py-0.5 rounded bg-black/80 text-[10px] text-white/90 font-medium tabular-nums whitespace-nowrap border border-white/10 shadow-lg"
-					style={{ opacity: 0, transition: "opacity 0.1s" }}
-				/>
-			</div>
+			<EdgeResizeContext.Provider value={edgeResize}>
+				<div className="relative">
+					{children}
+					<SnapGuide ref={snapGuideRef} />
+					{/* Floating tooltip shown during drag/resize */}
+					<div
+						ref={tooltipRef}
+						className="absolute top-1 pointer-events-none z-[60] px-1.5 py-0.5 rounded bg-black/80 text-[10px] text-white/90 font-medium tabular-nums whitespace-nowrap border border-white/10 shadow-lg"
+						style={{ opacity: 0, transition: "opacity 0.1s" }}
+					/>
+				</div>
+			</EdgeResizeContext.Provider>
 		</TimelineContext>
 	);
 }

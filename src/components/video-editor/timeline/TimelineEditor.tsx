@@ -51,6 +51,7 @@ import BackgroundWaveform from "./BackgroundWaveform";
 import { followPlayheadRange, loadFollowPlayhead, saveFollowPlayhead } from "./followPlayhead";
 import Item from "./Item";
 import KeyframeMarkers from "./KeyframeMarkers";
+import { newRegionDurationMs, revealSpan } from "./newRegion";
 import Row from "./Row";
 import TimelineWrapper from "./TimelineWrapper";
 import { TranscriptLane } from "./TranscriptLane";
@@ -1379,9 +1380,14 @@ export default function TimelineEditor({
 		[zoomRegions, trimRegions, annotationRegions, blurRegions, speedRegions],
 	);
 
-	// 5% of the timeline or 1000ms, whichever is larger, so it's wide enough to grab.
 	const defaultRegionDurationMs = useMemo(
-		() => Math.max(1000, Math.round(totalMs * 0.05)),
+		() => newRegionDurationMs(range, totalMs, safeMinDurationMs),
+		[range, totalMs, safeMinDurationMs],
+	);
+
+	// The playhead can be near the right edge or scrolled out of view; show what was added.
+	const revealNewRegion = useCallback(
+		(span: Span) => setRange((previous) => revealSpan(previous, span, totalMs)),
 		[totalMs],
 	);
 
@@ -1411,8 +1417,19 @@ export default function TimelineEditor({
 		}
 
 		const actualDuration = Math.min(defaultRegionDurationMs, gapToNext);
-		onZoomAdded({ start: startPos, end: startPos + actualDuration });
-	}, [videoDuration, totalMs, currentTimeMs, zoomRegions, onZoomAdded, defaultRegionDurationMs, t]);
+		const span = { start: startPos, end: startPos + actualDuration };
+		onZoomAdded(span);
+		revealNewRegion(span);
+	}, [
+		videoDuration,
+		totalMs,
+		currentTimeMs,
+		zoomRegions,
+		onZoomAdded,
+		defaultRegionDurationMs,
+		revealNewRegion,
+		t,
+	]);
 
 	const handleAddTrim = useCallback(() => {
 		if (!videoDuration || videoDuration === 0 || totalMs === 0 || !onTrimAdded) {
@@ -1440,8 +1457,19 @@ export default function TimelineEditor({
 		}
 
 		const actualDuration = Math.min(defaultRegionDurationMs, gapToNext);
-		onTrimAdded({ start: startPos, end: startPos + actualDuration });
-	}, [videoDuration, totalMs, currentTimeMs, trimRegions, onTrimAdded, defaultRegionDurationMs, t]);
+		const span = { start: startPos, end: startPos + actualDuration };
+		onTrimAdded(span);
+		revealNewRegion(span);
+	}, [
+		videoDuration,
+		totalMs,
+		currentTimeMs,
+		trimRegions,
+		onTrimAdded,
+		defaultRegionDurationMs,
+		revealNewRegion,
+		t,
+	]);
 
 	const handleAddSpeed = useCallback(() => {
 		if (!videoDuration || videoDuration === 0 || totalMs === 0 || !onSpeedAdded) {
@@ -1469,7 +1497,9 @@ export default function TimelineEditor({
 		}
 
 		const actualDuration = Math.min(defaultRegionDurationMs, gapToNext);
-		onSpeedAdded({ start: startPos, end: startPos + actualDuration });
+		const span = { start: startPos, end: startPos + actualDuration };
+		onSpeedAdded(span);
+		revealNewRegion(span);
 	}, [
 		videoDuration,
 		totalMs,
@@ -1477,6 +1507,7 @@ export default function TimelineEditor({
 		speedRegions,
 		onSpeedAdded,
 		defaultRegionDurationMs,
+		revealNewRegion,
 		t,
 	]);
 
@@ -1494,8 +1525,17 @@ export default function TimelineEditor({
 		const startPos = Math.max(0, Math.min(currentTimeMs, totalMs));
 		const endPos = Math.min(startPos + defaultDuration, totalMs);
 
-		onAnnotationAdded({ start: startPos, end: endPos });
-	}, [videoDuration, totalMs, currentTimeMs, onAnnotationAdded, defaultRegionDurationMs]);
+		const span = { start: startPos, end: endPos };
+		onAnnotationAdded(span);
+		revealNewRegion(span);
+	}, [
+		videoDuration,
+		totalMs,
+		currentTimeMs,
+		onAnnotationAdded,
+		defaultRegionDurationMs,
+		revealNewRegion,
+	]);
 
 	const handleAddBlur = useCallback(() => {
 		if (!videoDuration || videoDuration === 0 || totalMs === 0 || !onBlurAdded) {
@@ -1509,8 +1549,17 @@ export default function TimelineEditor({
 
 		const startPos = Math.max(0, Math.min(currentTimeMs, totalMs));
 		const endPos = Math.min(startPos + defaultDuration, totalMs);
-		onBlurAdded({ start: startPos, end: endPos });
-	}, [videoDuration, totalMs, currentTimeMs, onBlurAdded, defaultRegionDurationMs]);
+		const span = { start: startPos, end: endPos };
+		onBlurAdded(span);
+		revealNewRegion(span);
+	}, [
+		videoDuration,
+		totalMs,
+		currentTimeMs,
+		onBlurAdded,
+		defaultRegionDurationMs,
+		revealNewRegion,
+	]);
 
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
