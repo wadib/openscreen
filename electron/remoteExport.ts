@@ -96,9 +96,11 @@ export interface RemoteProbe {
 export function buildProbeScript(key: string): string {
 	return `base="$HOME/.cache/openscreen-remote"
 stage="$base/${key}"
+if [ -L "$base" ] || [ -L "$stage" ]; then exit 3; fi
 mkdir -p "$stage" && chmod 700 "$base" || exit 3
 find "$base" -mindepth 1 -maxdepth 1 -type d ! -name profile ! -name '${key}' -mtime +${CACHE_DAYS} -exec rm -rf {} + </dev/null >/dev/null 2>&1 &
-rm -f "$stage"/out-*.mp4 "$stage"/project-*.openscreen "$stage"/render-*.json
+# Leftovers of interrupted exports; recent ones may belong to one still running.
+find "$stage" -maxdepth 1 -type f '(' -name 'out-*' -o -name 'project-*' -o -name 'render-*' -o -name 'run-*' -o -name 'stop-*' ')' -mtime +0 -exec rm -f {} +
 if [ -x /opt/Openscreen/openscreen ]; then bin=/opt/Openscreen/openscreen; else bin=$(command -v openscreen 2>/dev/null); fi
 version=$(pacman -Q openscreen 2>/dev/null | cut -d' ' -f2)
 [ -n "$version" ] || version=$(dpkg-query -W -f '\${Version}' openscreen 2>/dev/null)
@@ -113,6 +115,9 @@ for s in /sys/class/power_supply/*; do
     Mains|USB)
       if [ "$(cat "$s/online" 2>/dev/null)" = 1 ]; then power=ac; break; fi
       power=battery ;;
+    Battery)
+      # "Device" batteries belong to a mouse or pen, not to the computer.
+      if [ "$(cat "$s/scope" 2>/dev/null)" != Device ] && [ "$(cat "$s/status" 2>/dev/null)" = Discharging ]; then power=battery; fi ;;
   esac
 done
 echo "${REPLY_PREFIX}HOME $HOME"
@@ -202,12 +207,16 @@ function localMediaPath(value: unknown): string | null {
 	return local;
 }
 
-/** Folder name there for this recording, so its media is copied only once. */
+/** Folder name there for this PC's recording, so its media is copied only once. */
 export function stageKey(project: unknown): string {
 	const media = (project as { media?: { screenVideoPath?: unknown } } | null)?.media;
 	const screen = localMediaPath(media?.screenVideoPath);
 	if (!screen) throw new RemoteExportError("failed", "The project has no recording");
-	return createHash("sha256").update(screen).digest("hex").slice(0, 16);
+	return createHash("sha256")
+		.update(`${os.hostname()}
+${screen}`)
+		.digest("hex")
+		.slice(0, 16);
 }
 
 /**
@@ -268,6 +277,8 @@ ${remove}export XDG_RUNTIME_DIR="/run/user/$(id -u)" WAYLAND_DISPLAY='${probe.wa
 '${probe.binary}' --ozone-platform=wayland '--user-data-dir=${profileDir}' --export 'project-${runId}.openscreen' 'out-${runId}.mp4' --quality ${quality} --overwrite --progress-json --render-settings 'render-${runId}.json' </dev/null &
 pid=$!
 echo "$pid" > 'run-${runId}.pid'
+# Canceled before the id was written: the cleanup had nothing to stop.
+[ -f 'stop-${runId}' ] && kill "$pid" 2>/dev/null
 wait "$pid"
 code=$?
 rm -f 'run-${runId}.pid'
@@ -279,13 +290,16 @@ exit "$code"
 /** Stop a running render (if any) and remove this run's files; the media stays for next time. */
 export function buildCleanupScript(stageDir: string, runId: string): string {
 	return `cd '${stageDir}' || exit 0
+: > 'stop-${runId}'
 if [ -f 'run-${runId}.pid' ]; then
   pid=$(cat 'run-${runId}.pid')
   kill "$pid" 2>/dev/null
   sleep 2
   kill -9 "$pid" 2>/dev/null
+elif [ -f 'project-${runId}.openscreen' ] && [ ! -f 'out-${runId}.mp4' ]; then
+  sleep 5
 fi
-rm -f 'run-${runId}.pid' 'out-${runId}.mp4' 'project-${runId}.openscreen' 'render-${runId}.json'
+rm -f 'run-${runId}.pid' 'stop-${runId}' 'out-${runId}.mp4' 'project-${runId}.openscreen' 'render-${runId}.json'
 `;
 }
 
@@ -459,7 +473,8 @@ export async function runRemoteExport(
 			uploads.push({ ...file, size: stats.size });
 		}
 		const stale = [...probe.files.keys()].filter(
-			(name) => !wanted.has(name) && /^[A-Za-z0-9._-]+$/.test(name),
+			(name) =>
+				!wanted.has(name) && /^(screen|webcam|microphone|audio-\d+)\.[a-z0-9.]+$/.test(name),
 		);
 		const totalBytes = uploads.reduce((sum, file) => sum + file.size, 0);
 		let sentBytes = 0;

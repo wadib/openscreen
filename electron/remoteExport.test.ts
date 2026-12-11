@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -11,6 +12,7 @@ vi.mock("electron", () => ({
 import { formatEventJson } from "./batchExportEvents";
 import { parseCliExportArgs } from "./cliExport";
 import {
+	buildCleanupScript,
 	buildProbeScript,
 	buildRenderScript,
 	checkProbe,
@@ -91,6 +93,27 @@ it("quotes nothing from the project into the remote scripts", () => {
 	});
 	expect(script).toContain("rm -f 'old.mp4'");
 	expect(script).toContain("--render-settings 'render-r1.json'");
+});
+
+// Windows has no `sh` outside Git Bash.
+it.skipIf(spawnSync("sh", ["-c", "exit 0"]).status !== 0)("sends valid shell scripts", () => {
+	const scripts = [
+		buildProbeScript("k"),
+		buildCleanupScript("/s", "r1"),
+		buildRenderScript({
+			probe: { binary: "/b", wayland: "wayland-1" },
+			stageDir: "/s",
+			profileDir: "/p",
+			runId: "r1",
+			quality: "good",
+			stale: ["webcam.mp4"],
+		}),
+	];
+	for (const script of scripts) {
+		const { status, stderr } = spawnSync("sh", ["-n"], { input: script, encoding: "utf-8" });
+		expect(stderr).toBe("");
+		expect(status).toBe(0);
+	}
 });
 
 it("validates render settings", () => {

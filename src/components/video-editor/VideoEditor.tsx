@@ -308,8 +308,11 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 	>(null);
 	const playerContainerRef = useRef<HTMLDivElement | null>(null);
 	const cursorTelemetrySourcePath = videoSourcePath ?? (videoPath ? fromFileUrl(videoPath) : null);
-	const { samples: cursorTelemetry, error: cursorTelemetryError } =
-		useCursorTelemetry(cursorTelemetrySourcePath);
+	const {
+		samples: cursorTelemetry,
+		loading: cursorTelemetryLoading,
+		error: cursorTelemetryError,
+	} = useCursorTelemetry(cursorTelemetrySourcePath);
 	const {
 		data: cursorRecordingData,
 		loading: cursorRecordingDataLoading,
@@ -2685,7 +2688,9 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 		applyProject: applyLoadedProject,
 		video: () => videoPlaybackRef.current?.video,
 		cursorReady: () =>
-			!cursorRecordingDataLoading && Boolean(cursorRecordingData || cursorRecordingDataError),
+			!cursorTelemetryLoading &&
+			!cursorRecordingDataLoading &&
+			Boolean(cursorRecordingData || cursorRecordingDataError),
 		exportTo: (path, quality, renderSettings) =>
 			handleExport({ format: "mp4", quality }, path, "cli", renderSettings),
 		exportProgress,
