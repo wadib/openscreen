@@ -74,5 +74,12 @@
 		"audioFiles": "音频文件",
 		"openscreenProject": "OpenScreen 项目",
 		"allFiles": "所有文件"
+	},
+	"projectMedia": {
+		"allowTitle": "使用其他文件夹中的视频？",
+		"allowMessage": "此项目使用了其所在文件夹和录制文件夹之外的视频。",
+		"allowDetail": "仅在您信任此项目时允许。",
+		"allow": "允许",
+		"missing": "找不到此项目的视频：{{path}}"
 	}
 }

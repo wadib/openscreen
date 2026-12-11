@@ -74,5 +74,12 @@
 		"audioFiles": "Tệp Âm thanh",
 		"openscreenProject": "Dự án OpenScreen",
 		"allFiles": "Tất cả các tệp"
+	},
+	"projectMedia": {
+		"allowTitle": "Sử dụng video từ thư mục khác?",
+		"allowMessage": "Dự án này dùng video nằm ngoài thư mục của nó và thư mục bản ghi của bạn.",
+		"allowDetail": "Chỉ cho phép nếu bạn tin tưởng dự án.",
+		"allow": "Cho phép",
+		"missing": "Không tìm thấy video của dự án này: {{path}}"
 	}
 }

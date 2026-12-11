@@ -68,5 +68,12 @@
 		"audioFiles": "File audio",
 		"openscreenProject": "Progetto OpenScreen",
 		"allFiles": "Tutti i file"
+	},
+	"projectMedia": {
+		"allowTitle": "Usare video da un'altra cartella?",
+		"allowMessage": "Questo progetto usa video esterni alla sua cartella e alla cartella delle registrazioni.",
+		"allowDetail": "Consenti solo se ti fidi del progetto.",
+		"allow": "Consenti",
+		"missing": "Il video di questo progetto non è stato trovato: {{path}}"
 	}
 }

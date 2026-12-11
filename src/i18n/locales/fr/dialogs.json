@@ -74,5 +74,12 @@
 		"audioFiles": "Fichiers audio",
 		"openscreenProject": "Projet OpenScreen",
 		"allFiles": "Tous les fichiers"
+	},
+	"projectMedia": {
+		"allowTitle": "Utiliser des vidéos d’un autre dossier ?",
+		"allowMessage": "Ce projet utilise des vidéos situées hors de son dossier et de votre dossier d’enregistrements.",
+		"allowDetail": "N’autorisez que si vous faites confiance à ce projet.",
+		"allow": "Autoriser",
+		"missing": "La vidéo de ce projet est introuvable : {{path}}"
 	}
 }

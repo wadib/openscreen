@@ -74,5 +74,12 @@
 		"audioFiles": "Ses Dosyaları",
 		"openscreenProject": "OpenScreen Projesi",
 		"allFiles": "Tüm Dosyalar"
+	},
+	"projectMedia": {
+		"allowTitle": "Başka bir klasördeki videolar kullanılsın mı?",
+		"allowMessage": "Bu proje, kendi klasörünün ve kayıt klasörünüzün dışındaki videoları kullanıyor.",
+		"allowDetail": "Yalnızca projeye güveniyorsanız izin verin.",
+		"allow": "İzin ver",
+		"missing": "Bu projenin videosu bulunamadı: {{path}}"
 	}
 }
