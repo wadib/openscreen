@@ -1,10 +1,11 @@
 import type { Span } from "dnd-timeline";
-import { useItem } from "dnd-timeline";
+import { useItem, useTimelineContext } from "dnd-timeline";
 import { Gauge, MessageSquare, MousePointer2, Scissors, ZoomIn } from "lucide-react";
 import { useMemo } from "react";
 import { useScopedT } from "@/contexts/I18nContext";
 import { cn } from "@/lib/utils";
 import glassStyles from "./ItemGlass.module.css";
+import { useEdgeResize } from "./useEdgeResize";
 
 interface ItemProps {
 	id: string;
@@ -42,7 +43,7 @@ function formatMs(ms: number): string {
 
 export default function Item({
 	id,
-	span,
+	span: committedSpan,
 	rowId,
 	isSelected = false,
 	onSelect,
@@ -54,11 +55,17 @@ export default function Item({
 	children,
 }: ItemProps) {
 	const t = useScopedT("timeline");
+	const { direction } = useTimelineContext();
+	const { liveSpan: span, handleProps } = useEdgeResize(id, committedSpan);
 	const { setNodeRef, attributes, listeners, itemStyle, itemContentStyle } = useItem({
 		id,
 		span,
 		data: { rowId },
+		// The end caps below do the resizing.
+		resizeHandleWidth: 0,
 	});
+	const leftEdge = direction === "rtl" ? "end" : "start";
+	const rightEdge = direction === "rtl" ? "start" : "end";
 
 	const isZoom = variant === "zoom";
 	const isTrim = variant === "trim";
@@ -109,10 +116,14 @@ export default function Item({
 				>
 					<div
 						className={cn(glassStyles.zoomEndCap, glassStyles.left)}
+						{...handleProps(leftEdge)}
 						style={{
 							cursor: "col-resize",
 							pointerEvents: "auto",
 							width: 8,
+							// Above the label, which would otherwise cover the caps on narrow items.
+							zIndex: 20,
+							touchAction: "none",
 							opacity: 0.9,
 							background: endCapColor,
 						}}
@@ -120,10 +131,14 @@ export default function Item({
 					/>
 					<div
 						className={cn(glassStyles.zoomEndCap, glassStyles.right)}
+						{...handleProps(rightEdge)}
 						style={{
 							cursor: "col-resize",
 							pointerEvents: "auto",
 							width: 8,
+							// Above the label, which would otherwise cover the caps on narrow items.
+							zIndex: 20,
+							touchAction: "none",
 							opacity: 0.9,
 							background: endCapColor,
 						}}

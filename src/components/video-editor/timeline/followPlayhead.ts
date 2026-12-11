@@ -4,7 +4,7 @@ export interface TimeRange {
 }
 
 /** Where the playhead lands after a page turn, as a share of the visible span. */
-const PAGE_LEAD = 0.08;
+export const PAGE_LEAD = 0.08;
 /** Turn the page slightly before the playhead touches the right edge. */
 const EDGE_MARGIN = 0.02;
 
