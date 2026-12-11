@@ -46,6 +46,7 @@ import type {
 	ProjectPathResult,
 } from "../../src/native/contracts";
 import { launchExternalEditor, readAfterRecording, writeAfterRecording } from "../afterRecording";
+import { showOpenPicker, showSavePicker } from "../fileDialogs";
 import { mainT } from "../i18n";
 import { RECORDINGS_DIR } from "../main";
 import { createCursorRecordingSession } from "../native-bridge/cursor/recording/factory";
@@ -170,18 +171,6 @@ function resolveApprovedVideoPath(videoPath?: string | null): string | null {
 	}
 
 	return normalizedPath;
-}
-
-// Attach the parent window only when valid, to avoid passing a destroyed BrowserWindow to dialogs.
-function buildDialogOptions<T extends Electron.OpenDialogOptions | Electron.SaveDialogOptions>(
-	baseOptions: T,
-	parentWindow: BrowserWindow | null,
-): T & { parent?: BrowserWindow } {
-	const mainWindow = parentWindow;
-	if (mainWindow && !mainWindow.isDestroyed()) {
-		return { ...baseOptions, parent: mainWindow };
-	}
-	return baseOptions;
 }
 
 function hasAllowedImportVideoExtension(filePath: string): boolean {
@@ -3113,18 +3102,14 @@ export function registerIpcHandlers(
 					);
 				}
 			}
-			const dialogOptions = buildDialogOptions(
-				{
-					title: isGif
-						? mainT("dialogs", "fileDialogs.saveGif")
-						: mainT("dialogs", "fileDialogs.saveVideo"),
-					defaultPath: path.join(defaultDir, fileName),
-					filters,
-					properties: ["createDirectory", "showOverwriteConfirmation"],
-				},
-				getMainWindow(),
-			);
-			const result = await dialog.showSaveDialog(dialogOptions);
+			const result = await showSavePicker(getMainWindow(), {
+				title: isGif
+					? mainT("dialogs", "fileDialogs.saveGif")
+					: mainT("dialogs", "fileDialogs.saveVideo"),
+				defaultPath: path.join(defaultDir, fileName),
+				filters,
+				properties: ["createDirectory", "showOverwriteConfirmation"],
+			});
 
 			if (result.canceled || !result.filePath) {
 				return { success: false, canceled: true, message: "Export canceled" };
@@ -3189,22 +3174,18 @@ export function registerIpcHandlers(
 
 	ipcMain.handle("open-video-file-picker", async () => {
 		try {
-			const dialogOptions = buildDialogOptions(
-				{
-					title: mainT("dialogs", "fileDialogs.selectVideo"),
-					defaultPath: RECORDINGS_DIR,
-					filters: [
-						{
-							name: mainT("dialogs", "fileDialogs.videoFiles"),
-							extensions: ["webm", "mp4", "mov", "avi", "mkv", "m4v", "wmv", "flv", "ts"],
-						},
-						{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
-					],
-					properties: ["openFile"],
-				},
-				getMainWindow(),
-			);
-			const result = await dialog.showOpenDialog(dialogOptions);
+			const result = await showOpenPicker(getMainWindow(), {
+				title: mainT("dialogs", "fileDialogs.selectVideo"),
+				defaultPath: RECORDINGS_DIR,
+				filters: [
+					{
+						name: mainT("dialogs", "fileDialogs.videoFiles"),
+						extensions: ["webm", "mp4", "mov", "avi", "mkv", "m4v", "wmv", "flv", "ts"],
+					},
+					{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
+				],
+				properties: ["openFile"],
+			});
 
 			if (result.canceled || result.filePaths.length === 0) {
 				return { success: false, canceled: true };
@@ -3235,21 +3216,17 @@ export function registerIpcHandlers(
 
 	ipcMain.handle("open-audio-file-picker", async () => {
 		try {
-			const dialogOptions = buildDialogOptions(
-				{
-					title: mainT("dialogs", "fileDialogs.selectAudio"),
-					filters: [
-						{
-							name: mainT("dialogs", "fileDialogs.audioFiles"),
-							extensions: [...ATTACHED_AUDIO_EXTENSIONS],
-						},
-						{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
-					],
-					properties: ["openFile"],
-				},
-				getMainWindow(),
-			);
-			const result = await dialog.showOpenDialog(dialogOptions);
+			const result = await showOpenPicker(getMainWindow(), {
+				title: mainT("dialogs", "fileDialogs.selectAudio"),
+				filters: [
+					{
+						name: mainT("dialogs", "fileDialogs.audioFiles"),
+						extensions: [...ATTACHED_AUDIO_EXTENSIONS],
+					},
+					{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
+				],
+				properties: ["openFile"],
+			});
 			if (result.canceled || result.filePaths.length === 0) {
 				return { success: false, canceled: true };
 			}
@@ -3363,22 +3340,18 @@ export function registerIpcHandlers(
 				? safeName
 				: `${safeName}.${PROJECT_FILE_EXTENSION}`;
 
-			const dialogOptions = buildDialogOptions(
-				{
-					title: mainT("dialogs", "fileDialogs.saveProject"),
-					defaultPath: path.join(RECORDINGS_DIR, defaultName),
-					filters: [
-						{
-							name: mainT("dialogs", "fileDialogs.openscreenProject"),
-							extensions: [PROJECT_FILE_EXTENSION],
-						},
-						{ name: "JSON", extensions: ["json"] },
-					],
-					properties: ["createDirectory", "showOverwriteConfirmation"],
-				},
-				getMainWindow(),
-			);
-			const result = await dialog.showSaveDialog(dialogOptions);
+			const result = await showSavePicker(getMainWindow(), {
+				title: mainT("dialogs", "fileDialogs.saveProject"),
+				defaultPath: path.join(RECORDINGS_DIR, defaultName),
+				filters: [
+					{
+						name: mainT("dialogs", "fileDialogs.openscreenProject"),
+						extensions: [PROJECT_FILE_EXTENSION],
+					},
+					{ name: "JSON", extensions: ["json"] },
+				],
+				properties: ["createDirectory", "showOverwriteConfirmation"],
+			});
 
 			if (result.canceled || !result.filePath) {
 				return {
@@ -3434,23 +3407,19 @@ export function registerIpcHandlers(
 					);
 				}
 			}
-			const dialogOptions = buildDialogOptions(
-				{
-					title: mainT("dialogs", "fileDialogs.openProject"),
-					defaultPath: defaultDir,
-					filters: [
-						{
-							name: mainT("dialogs", "fileDialogs.openscreenProject"),
-							extensions: [PROJECT_FILE_EXTENSION],
-						},
-						{ name: "JSON", extensions: ["json"] },
-						{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
-					],
-					properties: ["openFile"],
-				},
-				getMainWindow(),
-			);
-			const result = await dialog.showOpenDialog(dialogOptions);
+			const result = await showOpenPicker(getMainWindow(), {
+				title: mainT("dialogs", "fileDialogs.openProject"),
+				defaultPath: defaultDir,
+				filters: [
+					{
+						name: mainT("dialogs", "fileDialogs.openscreenProject"),
+						extensions: [PROJECT_FILE_EXTENSION],
+					},
+					{ name: "JSON", extensions: ["json"] },
+					{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
+				],
+				properties: ["openFile"],
+			});
 
 			if (result.canceled || result.filePaths.length === 0) {
 				return { success: false, canceled: true, message: "Open project canceled" };
@@ -3627,7 +3596,7 @@ export function registerIpcHandlers(
 			_,
 			payload: { error: string; stack?: string; projectState: unknown; logs: string[] },
 		) => {
-			const { filePath, canceled } = await dialog.showSaveDialog({
+			const { filePath, canceled } = await showSavePicker(getMainWindow(), {
 				title: "Save Diagnostic File",
 				defaultPath: `openscreen-diagnostic-${Date.now()}.json`,
 				filters: [{ name: "JSON", extensions: ["json"] }],
