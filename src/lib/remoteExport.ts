@@ -25,11 +25,15 @@ const SHARED_FONTS = new Set(
 	].map((name) => name.toLowerCase()),
 );
 
-/** Latin letters and common punctuation. Emoji and other scripts use each system's own fonts. */
+/** Latin letters and punctuation that every shared font covers. Emoji and other scripts use each system's own fonts. */
 function isSharedText(text: string): boolean {
 	return [...text].every((char) => {
 		const code = char.codePointAt(0) ?? 0;
-		return code < 0x250 || (code >= 0x2000 && code < 0x20d0);
+		return (
+			code < 0x100 ||
+			(code >= 0x2000 && code < 0x2070) ||
+			[0x131, 0x152, 0x153, 0x20ac, 0x2122].includes(code)
+		);
 	});
 }
 

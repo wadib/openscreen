@@ -32,6 +32,8 @@ describe("remoteExportBlocker", () => {
 		expect(check("#fff", text("Hi", "My Font"))).toBe("font");
 		expect(check("#fff", text("Hi 🎉"))).toBe("font");
 		expect(check("#fff", text("مرحبا"))).toBe("font");
+		// Outside the Latin subset that every shared font covers.
+		expect(check("#fff", text("ř", "Permanent Marker"))).toBe("font");
 	});
 });
 

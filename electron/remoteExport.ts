@@ -64,8 +64,12 @@ const SSH_OPTIONS = [
 	"ServerAliveCountMax=3",
 ];
 const PROBE_TIMEOUT_MS = 20_000;
-/** No progress from the other computer for this long means the export is stuck. */
-const RENDER_STALL_MS = 180_000;
+/**
+ * No progress from the other computer for this long means the export is stuck. Progress comes
+ * once per percent, so this must outlast 1% of a very long video. A dropped connection is
+ * noticed within seconds by SSH itself.
+ */
+const RENDER_STALL_MS = 10 * 60_000;
 const COPY_TIMEOUT_MS = 60 * 60 * 1000;
 const REPLY_PREFIX = "OSR ";
 const CACHE_DAYS = 14;
@@ -93,7 +97,7 @@ export function buildProbeScript(key: string): string {
 	return `base="$HOME/.cache/openscreen-remote"
 stage="$base/${key}"
 mkdir -p "$stage" && chmod 700 "$base" || exit 3
-find "$base" -mindepth 1 -maxdepth 1 -type d ! -name profile ! -name '${key}' -mtime +${CACHE_DAYS} -exec rm -rf {} + 2>/dev/null
+find "$base" -mindepth 1 -maxdepth 1 -type d ! -name profile ! -name '${key}' -mtime +${CACHE_DAYS} -exec rm -rf {} + </dev/null >/dev/null 2>&1 &
 rm -f "$stage"/out-*.mp4 "$stage"/project-*.openscreen "$stage"/render-*.json
 if [ -x /opt/Openscreen/openscreen ]; then bin=/opt/Openscreen/openscreen; else bin=$(command -v openscreen 2>/dev/null); fi
 version=$(pacman -Q openscreen 2>/dev/null | cut -d' ' -f2)
