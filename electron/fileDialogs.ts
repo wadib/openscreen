@@ -1,6 +1,7 @@
 import {
 	type BrowserWindow,
 	dialog,
+	type MessageBoxOptions,
 	type OpenDialogOptions,
 	type OpenDialogReturnValue,
 	type SaveDialogOptions,
@@ -34,6 +35,24 @@ async function showOne<O, T>(
 	} finally {
 		pickerOpen = false;
 	}
+}
+
+/** Ask a yes/no question in front of the app; `accept` is the button index that means yes. */
+export async function showConfirm(
+	owner: BrowserWindow | null,
+	options: MessageBoxOptions,
+	accept: number,
+): Promise<boolean> {
+	if (owner?.isDestroyed()) return false;
+	const answer = await showOne<MessageBoxOptions, number | null>(
+		owner,
+		options,
+		async (window, ready) =>
+			(window ? await dialog.showMessageBox(window, ready) : await dialog.showMessageBox(ready))
+				.response,
+		null,
+	);
+	return answer === accept;
 }
 
 export function showOpenPicker(

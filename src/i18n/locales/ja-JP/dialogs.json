@@ -75,5 +75,12 @@
 		"audioFiles": "音声ファイル",
 		"openscreenProject": "OpenScreen プロジェクト",
 		"allFiles": "すべてのファイル"
+	},
+	"projectMedia": {
+		"allowTitle": "別のフォルダーの動画を使用しますか？",
+		"allowMessage": "このプロジェクトは、プロジェクトのフォルダーと録画フォルダーの外にある動画を使用しています。",
+		"allowDetail": "プロジェクトを信頼できる場合のみ許可してください。",
+		"allow": "許可",
+		"missing": "このプロジェクトの動画が見つかりません: {{path}}"
 	}
 }

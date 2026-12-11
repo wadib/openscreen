@@ -46,12 +46,13 @@ import type {
 	ProjectPathResult,
 } from "../../src/native/contracts";
 import { launchExternalEditor, readAfterRecording, writeAfterRecording } from "../afterRecording";
-import { showOpenPicker, showSavePicker } from "../fileDialogs";
+import { showConfirm, showOpenPicker, showSavePicker } from "../fileDialogs";
 import { mainT } from "../i18n";
 import { RECORDINGS_DIR } from "../main";
 import { createCursorRecordingSession } from "../native-bridge/cursor/recording/factory";
 import { requestMacCursorAccessibilityAccess } from "../native-bridge/cursor/recording/macNativeCursorRecordingSession";
 import type { CursorRecordingSession } from "../native-bridge/cursor/recording/session";
+import { checkProjectMediaAccess } from "../projectMediaAccess";
 import { resolvePortableMediaPaths, withPortableMediaPaths } from "../projectMediaPaths";
 import { CaptureStopPendingError, waitForCaptureStop } from "../recording/capture-stop";
 import { RecordingDiagnostics } from "../recording/diagnostics";
@@ -410,33 +411,85 @@ async function readPortableProject(content: string, projectFilePath: string): Pr
 	return project;
 }
 
-async function getApprovedProjectSession(
-	project: unknown,
-	projectFilePath?: string,
-): Promise<RecordingSession | null> {
+function getProjectMedia(project: unknown): ProjectMedia | null {
 	if (!project || typeof project !== "object") {
 		return null;
 	}
 
 	const rawProject = project as { media?: unknown; videoPath?: unknown };
-	const media: ProjectMedia | null =
+	return (
 		normalizeProjectMedia(rawProject.media) ??
 		(typeof rawProject.videoPath === "string"
 			? {
 					screenVideoPath: normalizeVideoSourcePath(rawProject.videoPath) ?? rawProject.videoPath,
 				}
-			: null);
+			: null)
+	);
+}
 
+// Only auto-approve media within the project's dir or RECORDINGS_DIR, so a crafted
+// project file can't approve reads to arbitrary locations.
+function getProjectTrustedDirs(projectFilePath?: string): string[] {
+	return projectFilePath
+		? [RECORDINGS_DIR, path.dirname(path.resolve(projectFilePath))]
+		: [RECORDINGS_DIR];
+}
+
+/** Ask about project videos outside the trusted folders; null when the project may load. */
+async function confirmProjectMedia(
+	project: unknown,
+	projectFilePath: string,
+	owner: BrowserWindow | null,
+): Promise<ProjectFileResult | null> {
+	const media = getProjectMedia(project);
+	const files = [media?.screenVideoPath, media?.webcamVideoPath]
+		.map((file) => normalizeVideoSourcePath(file))
+		.filter((file) => file !== null);
+	const trustedDirs = getProjectTrustedDirs(projectFilePath);
+	const access = await checkProjectMediaAccess(
+		files,
+		(file) => isPathAllowed(file) || trustedDirs.some((dir) => isPathWithinDir(file, dir)),
+		(outside) =>
+			showConfirm(
+				owner,
+				{
+					type: "question",
+					title: mainT("dialogs", "projectMedia.allowTitle"),
+					message: mainT("dialogs", "projectMedia.allowMessage"),
+					detail: `${outside.join("\n")}\n\n${mainT("dialogs", "projectMedia.allowDetail")}`,
+					buttons: [mainT("common", "actions.cancel"), mainT("dialogs", "projectMedia.allow")],
+					defaultId: 0,
+					cancelId: 0,
+					noLink: true,
+				},
+				1,
+			),
+	);
+	if (access.status === "missing") {
+		return {
+			success: false,
+			message: mainT("dialogs", "projectMedia.missing", { path: access.files.join(", ") }),
+		};
+	}
+	if (access.status === "denied") {
+		return { success: false, canceled: true, message: "Open project canceled" };
+	}
+	for (const file of access.approve) {
+		if (hasAllowedImportVideoExtension(file)) approveFilePath(file);
+	}
+	return null;
+}
+
+async function getApprovedProjectSession(
+	project: unknown,
+	projectFilePath?: string,
+): Promise<RecordingSession | null> {
+	const media = getProjectMedia(project);
 	if (!media) {
 		return null;
 	}
 
-	// Only auto-approve media within the project's dir or RECORDINGS_DIR, so a crafted
-	// project file can't approve reads to arbitrary locations.
-	const trustedDirs = [RECORDINGS_DIR];
-	if (projectFilePath) {
-		trustedDirs.push(path.dirname(path.resolve(projectFilePath)));
-	}
+	const trustedDirs = getProjectTrustedDirs(projectFilePath);
 
 	const screenVideoPath = await approveReadableVideoPath(media.screenVideoPath, trustedDirs);
 	if (!screenVideoPath) {
@@ -3389,9 +3442,17 @@ export function registerIpcHandlers(
 		return loadProjectFile(projectFolder);
 	});
 
+	// One load at a time, from the picker until the project's videos are approved.
+	let loadingProject = false;
+
 	async function loadProjectFile(projectFolder?: string): Promise<ProjectFileResult> {
+		if (loadingProject) {
+			return { success: false, canceled: true, message: "Open project canceled" };
+		}
+		loadingProject = true;
 		try {
-			const result = await showOpenPicker(getMainWindow(), async () => {
+			const owner = getMainWindow();
+			const result = await showOpenPicker(owner, async () => {
 				// Prefer the user's last opened-project folder if it still exists, else
 				// RECORDINGS_DIR. Validate here because the renderer can't stat the filesystem.
 				let defaultDir = RECORDINGS_DIR;
@@ -3432,8 +3493,11 @@ export function registerIpcHandlers(
 			const filePath = result.filePaths[0];
 			const content = await fs.readFile(filePath, "utf-8");
 			const project = await readPortableProject(content, filePath);
+			const blocked = await confirmProjectMedia(project, filePath, owner);
+			if (blocked) return blocked;
+			const session = await getApprovedProjectSession(project, filePath);
 			currentProjectPath = filePath;
-			setCurrentRecordingSessionState(await getApprovedProjectSession(project, filePath));
+			setCurrentRecordingSessionState(session);
 
 			return {
 				success: true,
@@ -3442,11 +3506,14 @@ export function registerIpcHandlers(
 			};
 		} catch (error) {
 			console.error("Failed to load project file:", error);
+			const reason = error instanceof Error ? error.message : String(error);
 			return {
 				success: false,
-				message: "Failed to load project file",
+				message: `Failed to load project file: ${reason}`,
 				error: String(error),
 			};
+		} finally {
+			loadingProject = false;
 		}
 	}
 

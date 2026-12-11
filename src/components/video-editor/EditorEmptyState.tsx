@@ -18,6 +18,7 @@ export function EditorEmptyState({ onVideoImported, onProjectOpened }: EditorEmp
 	const tc = useScopedT("common");
 	const [isDraggingOver, setIsDraggingOver] = useState(false);
 	const [dropError, setDropError] = useState<DropError>(null);
+	const [loadError, setLoadError] = useState<string | null>(null);
 	// Freeze the last non-null error type so dialog content doesn't snap to the else-branch
 	// during the closing animation (same pattern as UnsavedChangesDialog).
 	const lastDropErrorRef = useRef<Exclude<DropError, null>>("unsupported-format");
@@ -36,8 +37,18 @@ export function EditorEmptyState({ onVideoImported, onProjectOpened }: EditorEmp
 	}, [onVideoImported]);
 
 	const handleLoadProject = useCallback(async () => {
-		const result = await nativeBridgeClient.project.loadProjectFile(getProjectFolder());
-		if (result.canceled || !result.success || !result.project) return;
+		let result: Awaited<ReturnType<typeof nativeBridgeClient.project.loadProjectFile>>;
+		try {
+			result = await nativeBridgeClient.project.loadProjectFile(getProjectFolder());
+		} catch (error) {
+			result = { success: false, message: String(error) };
+		}
+		if (result.canceled) return;
+		if (!result.success || !result.project) {
+			setLoadError(result.message ?? null);
+			setDropError("load-failed");
+			return;
+		}
 		if (result.path) {
 			const folder = parentDirectoryOf(result.path);
 			if (folder) {
@@ -64,6 +75,7 @@ export function EditorEmptyState({ onVideoImported, onProjectOpened }: EditorEmp
 		async (e: React.DragEvent) => {
 			e.preventDefault();
 			setIsDraggingOver(false);
+			setLoadError(null);
 
 			const files = Array.from(e.dataTransfer.files);
 			if (files.length === 0) return;
@@ -142,10 +154,10 @@ export function EditorEmptyState({ onVideoImported, onProjectOpened }: EditorEmp
 						<div className="flex items-center justify-center w-10 h-10 rounded-full bg-white/5 ring-1 ring-white/10">
 							<AlertCircle className="w-5 h-5 text-slate-400 flex-shrink-0" />
 						</div>
-						<p className="text-sm text-slate-400 leading-relaxed">
+						<p className="w-full text-sm text-slate-400 leading-relaxed break-words">
 							{lastDropErrorRef.current === "unsupported-format"
 								? te("emptyState.dropErrors.unsupportedFormatMessage")
-								: te("emptyState.dropErrors.couldNotOpenMessage")}
+								: (loadError ?? te("emptyState.dropErrors.couldNotOpenMessage"))}
 						</p>
 					</div>
 

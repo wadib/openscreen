@@ -74,5 +74,12 @@
 		"audioFiles": "ملفات صوت",
 		"openscreenProject": "مشروع OpenScreen",
 		"allFiles": "جميع الملفات"
+	},
+	"projectMedia": {
+		"allowTitle": "استخدام مقاطع فيديو من مجلد آخر؟",
+		"allowMessage": "يستخدم هذا المشروع مقاطع فيديو خارج مجلده ومجلد التسجيلات.",
+		"allowDetail": "اسمح بذلك فقط إذا كنت تثق بالمشروع.",
+		"allow": "سماح",
+		"missing": "لم يتم العثور على فيديو هذا المشروع: {{path}}"
 	}
 }
