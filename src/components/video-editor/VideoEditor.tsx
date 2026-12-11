@@ -2224,6 +2224,11 @@ export default function VideoEditor({ exportOnly = false }: { exportOnly?: boole
 				}
 				const reason = result.reason === "failed" ? "interrupted" : result.reason;
 				return fail(t(`remoteExport.${reason}`), result.detail);
+			} catch (error) {
+				return fail(
+					t("remoteExport.interrupted"),
+					error instanceof Error ? error.message : String(error),
+				);
 			} finally {
 				stopListening?.();
 				setRemoteExportStatus(null);

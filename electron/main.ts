@@ -639,7 +639,8 @@ app.whenReady().then(async () => {
 
 	let recordingStateRevision = 0;
 	registerBatchExportHandlers();
-	registerRemoteExportHandlers();
+	// The Studio agent instance stays offline, so it never exports on another computer.
+	if (!studioMcpEnabled) registerRemoteExportHandlers();
 	registerIpcHandlers(
 		createEditorWindowWrapper,
 		createSourceSelectorWindowWrapper,

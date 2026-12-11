@@ -168,4 +168,6 @@ Options:
   --only <pattern>               With --export-dir: only projects whose name matches
                                  (* and ?, e.g. --only "*_done"); repeatable
   --exclude <pattern>            With --export-dir: skip matching projects; repeatable
+  --render-settings <file.json>  Cursor and preview settings from another computer's editor
+                                 (used by "Export on")
 `;

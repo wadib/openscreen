@@ -92,9 +92,9 @@ export interface RemoteProbe {
 export function buildProbeScript(key: string): string {
 	return `base="$HOME/.cache/openscreen-remote"
 stage="$base/${key}"
-mkdir -p "$stage" || exit 3
+mkdir -p "$stage" && chmod 700 "$base" || exit 3
 find "$base" -mindepth 1 -maxdepth 1 -type d ! -name profile ! -name '${key}' -mtime +${CACHE_DAYS} -exec rm -rf {} + 2>/dev/null
-rm -f "$stage"/out-*.mp4 "$stage"/project-*.openscreen "$stage"/render-*.json "$stage"/run-*.pid
+rm -f "$stage"/out-*.mp4 "$stage"/project-*.openscreen "$stage"/render-*.json
 if [ -x /opt/Openscreen/openscreen ]; then bin=/opt/Openscreen/openscreen; else bin=$(command -v openscreen 2>/dev/null); fi
 version=$(pacman -Q openscreen 2>/dev/null | cut -d' ' -f2)
 [ -n "$version" ] || version=$(dpkg-query -W -f '\${Version}' openscreen 2>/dev/null)
